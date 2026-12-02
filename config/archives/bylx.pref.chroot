@@ -1,0 +1,13 @@
+Package: xorg xserver-xorg xserver-xorg-core xserver-xorg-video-all xserver-xorg-input-all xwayland
+Pin: release *
+Pin-Priority: -1
+
+Package: xlibre xserver-xlibre xserver-xlibre-core xserver-xlibre-video-all xserver-xlibre-input-all
+Pin: release o=XLibre
+Pin-Priority: 700
+
+# Trixie's stable NVIDIA 550 package predates the Linux 6.12 DRM API.
+# Use the compatible Backports rebuild for the live build.
+Package: nvidia-* firmware-nvidia-gsp libnvidia-* libgl*-nvidia* libegl-nvidia* libgles-nvidia* xserver-xorg-video-nvidia
+Pin: release n=trixie-backports
+Pin-Priority: 700

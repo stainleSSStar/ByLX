@@ -1,0 +1,35 @@
+---
+componentName: bylx
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 800px,580px
+windowPlacement: center
+
+strings:
+    productName: ByLX
+    shortProductName: ByLX
+    version: "13"
+    shortVersion: "13"
+    versionedName: ByLX 13
+    shortVersionedName: ByLX 13
+    bootloaderEntryName: ByLX
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo: "bylx-logo.png"
+    productIcon: "bylx-logo.png"
+    productWelcome: "welcome.png"
+    productWallpaper: "/usr/share/backgrounds/bylx/byLX-wallpaper.png"
+
+slideshow: "show.qml"
+
+style:
+    SidebarBackground: "#0B1026"
+    SidebarText: "#E6F6FF"
+    SidebarTextCurrent: "#22D3EE"
+    SidebarBackgroundCurrent: "#111834"
+
+slideshowAPI: 2

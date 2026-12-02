@@ -1,0 +1,39 @@
+name: Validate ByLX source
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck fish libxml2-utils desktop-file-utils
+
+      - name: Shell syntax and ShellCheck
+        run: |
+          sh -n scripts/build.sh scripts/build-docker.sh scripts/build-nvidia-module.sh scripts/prepare-rosetta-builder.sh scripts/preflight.sh scripts/publish-source.sh
+          sh -n config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot
+          sh -n config/includes.chroot/usr/local/libexec/bylx-set-wallpaper
+          bash -n scripts/test-container.sh scripts/smoke-test.sh
+          shellcheck scripts/*.sh config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot \
+            config/includes.chroot/usr/local/libexec/bylx-set-wallpaper \
+            config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final \
+            config/includes.chroot/usr/share/calamares/helpers/calamares-sources-media
+
+      - name: Fish, XML, SVG, and desktop entry checks
+        run: |
+          fish -n config/includes.chroot/usr/share/fish/vendor_conf.d/99-bylx.fish
+          fish_indent --check config/includes.chroot/usr/share/fish/vendor_conf.d/99-bylx.fish
+          xmllint --noout config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/*.xml
+          xmllint --noout config/includes.chroot/usr/share/icons/hicolor/scalable/apps/*.svg
+          desktop-file-validate config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
+          desktop-file-validate config/includes.chroot/etc/xdg/autostart/bylx-wallpaper.desktop
+
+      - name: Build amd64 toolchain image
+        run: docker build --platform linux/amd64 -f Dockerfile.amd64 -t bylx-builder:ci .

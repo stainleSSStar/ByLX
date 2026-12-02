@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+CHROOT=$(mount | awk '/proc.*calamares/ {print $3; exit}' | sed 's#/proc##')
+if [ -z "$CHROOT" ]; then
+    echo "Unable to locate Calamares target root" >&2
+    exit 1
+fi
+
+cat > "$CHROOT/etc/apt/sources.list" <<'EOF'
+# ByLX Debian 13 repositories
+deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb-src https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+
+deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb-src https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+
+deb https://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+deb-src https://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+
+deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+deb-src https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+EOF

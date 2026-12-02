@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+ARTIFACT=/opt/bylx-nvidia
+if [ ! -d "$ARTIFACT" ]; then
+    exit 0
+fi
+
+KVER=$(cat "$ARTIFACT/kver")
+PACKAGE_VERSION=$(cat "$ARTIFACT/package-version")
+DKMS_VERSION=$(cat "$ARTIFACT/dkms-version")
+
+INSTALLED_VERSION=$(dpkg-query -W -f='${Version}' nvidia-kernel-dkms)
+if [ "$INSTALLED_VERSION" != "$PACKAGE_VERSION" ]; then
+    echo "NVIDIA package mismatch: built $PACKAGE_VERSION, installed $INSTALLED_VERSION" >&2
+    exit 1
+fi
+if [ ! -d "/lib/modules/$KVER/build" ]; then
+    echo "NVIDIA modules were built for $KVER, which is not installed" >&2
+    exit 1
+fi
+
+mkdir -p /var/lib/dkms/nvidia-current /lib/modules/"$KVER"/updates/dkms
+rm -rf "/var/lib/dkms/nvidia-current/$DKMS_VERSION"
+cp -a "$ARTIFACT/dkms/nvidia-current/$DKMS_VERSION" /var/lib/dkms/nvidia-current/
+cp -a "$ARTIFACT/modules/." /lib/modules/"$KVER"/updates/dkms/
+if [ -f "$ARTIFACT/mok.key" ]; then
+    cp -a "$ARTIFACT/mok.key" "$ARTIFACT/mok.pub" /var/lib/dkms/
+fi
+
+rm -f /etc/dkms/no-autoinstall
+depmod -a "$KVER"
+update-initramfs -u -k "$KVER"
+
+for module in nvidia-current nvidia-current-modeset nvidia-current-drm nvidia-current-uvm nvidia-current-peermem; do
+    if ! find /lib/modules/"$KVER"/updates/dkms -maxdepth 1 -name "$module.ko*" | grep -q .; then
+        echo "Missing NVIDIA module after injection: $module" >&2
+        exit 1
+    fi
+done
+
+rm -rf "$ARTIFACT"
+echo "Injected NVIDIA $PACKAGE_VERSION modules for $KVER"

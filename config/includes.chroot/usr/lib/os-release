@@ -1,0 +1,11 @@
+NAME="ByLX"
+ID=bylx
+ID_LIKE=debian
+PRETTY_NAME="ByLX 13"
+VERSION="13 (Trixie)"
+VERSION_ID="13"
+VERSION_CODENAME=trixie
+HOME_URL="https://github.com/stainleSSStar/ByLX"
+SUPPORT_URL="https://github.com/stainleSSStar/ByLX/issues"
+BUG_REPORT_URL="https://github.com/stainleSSStar/ByLX/issues"
+LOGO=bylx

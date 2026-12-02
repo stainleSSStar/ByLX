@@ -1,0 +1,62 @@
+# Building ByLX
+
+ByLX builds a Debian 13 (Trixie) amd64 hybrid ISO with BIOS and UEFI boot support. The build cleans live-build state, runs `lb config`, builds the image inside Docker, and copies the result to `out/`.
+
+## Requirements
+
+- Docker with amd64 container support
+- On macOS: Docker CLI/plugin and Colima
+- At least 6 CPUs, 12 GB RAM, and 200 GB free disk space for the Colima VM
+- A trusted checkout of the ByLX source
+
+`Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `scripts/build.sh` performs the ISO build.
+
+## Docker on Linux
+
+From the repository root:
+
+```sh
+./scripts/build-docker.sh
+```
+
+The script selects `Dockerfile.amd64`, builds the toolchain image, runs a privileged build container, and copies artifacts back to `out/`. Run it only on a trusted checkout.
+
+## Docker with Colima on macOS
+
+Colima supplies the Linux VM required by Docker on macOS. The verified Apple Silicon path is an **x86_64 Colima VM running under QEMU**. It is slower than a native build, but it avoids Rosetta failures in Debian maintainer scripts and NVIDIA DKMS compilation.
+
+```sh
+brew install colima lima-additional-guestagents
+colima start bylx-amd64 --arch x86_64 --vm-type qemu --cpu 6 --memory 12 --disk 200
+docker context use colima-bylx-amd64
+./scripts/build-docker.sh
+```
+
+`scripts/build-docker.sh` detects the Docker daemon architecture and selects `Dockerfile.amd64` automatically when the daemon is x86_64. The build compiles NVIDIA DKMS inside the amd64 chroot and copies only `out/` back to the host. `BYLX_FORCE_PLATFORM=linux/amd64` remains available as an explicit override.
+
+The arm64/Rosetta two-stage path is still present for experimentation, but the x86_64 Colima VM is the supported and tested macOS workflow.
+
+## Output
+
+The build writes these files to `out/`:
+
+- `ByLX-13-amd64.iso`
+- `ByLX-13-amd64.iso.sha256`
+- `ByLX-13-amd64.packages.tsv`
+- `ByLX-13-amd64.build-manifest.json`
+
+Verify the ISO checksum with:
+
+```sh
+(cd out && sha256sum -c ByLX-13-amd64.iso.sha256)
+```
+
+`out/`, `binary/`, `cache/`, `chroot/`, `.build/`, and `logs/` are generated state. They are ignored by Git and must not be committed. ISO images must be handled separately from source.
+
+## Common issues
+
+- **Loop-device or mount errors:** use the `--privileged` container invocation shown above.
+- **Apple Silicon emulation errors:** use the x86_64 Colima VM documented above. Rosetta chroot execution is not reliable for this build.
+- **Out of space:** increase the Colima VM disk allocation; live-build needs substantial space for chroot, package cache, and ISO state.
+- **APT or XLibre failures:** check network access and the status of the third-party XLibre repository before rebuilding.
+- **NVIDIA DKMS API errors:** ByLX selects the NVIDIA 550 Backports rebuild because the original Trixie package predates the Linux 6.12 DRM API. Keep `trixie-backports` enabled and retain the NVIDIA pin in `config/archives/bylx.pref.*`.

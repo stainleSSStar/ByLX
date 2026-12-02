@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="20" y="20" width="216" height="216" rx="46" fill="#0B1026" stroke="#22D3EE" stroke-width="6"/>
+  <path d="M128 62v92m-30-30 30 30 30-30" fill="none" stroke="#F472B6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M72 166h112v30H72z" fill="#22D3EE"/>
+  <text x="128" y="224" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="30" font-weight="700" fill="#E6F6FF">ByLX</text>
+</svg>

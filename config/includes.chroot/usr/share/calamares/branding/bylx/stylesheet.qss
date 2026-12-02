@@ -1,0 +1,36 @@
+QWidget {
+    color: #E6F6FF;
+    background-color: #0B1026;
+}
+
+QWidget#Sidebar {
+    background-color: #0B1026;
+}
+
+QWidget#Sidebar QLabel {
+    color: #E6F6FF;
+}
+
+QPushButton {
+    background-color: #111834;
+    color: #E6F6FF;
+    border: 1px solid #22D3EE;
+    border-radius: 6px;
+    padding: 6px 14px;
+}
+
+QPushButton:hover {
+    background-color: #164E63;
+}
+
+QPushButton:pressed {
+    background-color: #F472B6;
+    color: #06101F;
+}
+
+QLineEdit, QComboBox, QSpinBox {
+    background-color: #111834;
+    color: #E6F6FF;
+    selection-background-color: #22D3EE;
+    selection-color: #06101F;
+}

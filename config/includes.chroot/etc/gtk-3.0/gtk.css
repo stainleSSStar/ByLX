@@ -1,0 +1,28 @@
+@define-color theme_bg_color #0B1026;
+@define-color theme_base_color #111834;
+@define-color theme_fg_color #E6F6FF;
+@define-color theme_selected_bg_color #22D3EE;
+@define-color theme_selected_fg_color #06101F;
+@define-color accent_bg_color #F472B6;
+@define-color accent_color #F472B6;
+
+.xfce4-panel.background {
+    background-color: #0B1026;
+    color: #E6F6FF;
+}
+
+.xfce4-panel.background button:checked,
+.xfce4-panel.background button:active {
+    background-color: #22D3EE;
+    color: #06101F;
+}
+
+#XfceNotifyWindow {
+    background-color: #111834;
+    color: #E6F6FF;
+}
+
+#XfceNotifyWindow button:hover {
+    background-color: #F472B6;
+    color: #06101F;
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-terminal" version="1.0">
+  <property name="font-name" type="string" value="Monospace 11"/>
+  <property name="color-use-theme" type="bool" value="false"/>
+  <property name="color-background" type="string" value="#0B1026"/>
+  <property name="color-foreground" type="string" value="#E6F6FF"/>
+  <property name="color-cursor" type="string" value="#22D3EE"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-selection" type="string" value="#06101F"/>
+  <property name="color-selection-background" type="string" value="#164E63"/>
+  <property name="color-selection-use-default" type="bool" value="false"/>
+  <property name="color-bold" type="string" value="#F472B6"/>
+  <property name="color-bold-use-default" type="bool" value="false"/>
+  <property name="color-palette" type="string" value="#0B1026;#FB7185;#5EEAD4;#FDE68A;#38BDF8;#F472B6;#22D3EE;#CBD5E1;#475569;#FDA4AF;#99F6E4;#FEF3C7;#7DD3FC;#F9A8D4;#A5F3FC;#F8FAFC"/>
+  <property name="custom-command" type="string" value="/usr/bin/fish"/>
+  <property name="run-custom-command" type="bool" value="true"/>
+</channel>

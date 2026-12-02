@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ByLX Wallpaper Initialization
+Exec=/usr/local/libexec/bylx-set-wallpaper
+NoDisplay=true
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-Phase=Application
+X-GNOME-Autostart-Delay=1

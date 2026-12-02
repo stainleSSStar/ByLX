@@ -1,0 +1,3 @@
+#!/bin/sh
+# ByLX installs from the copied live filesystem; no media APT repository is used.
+exit 0

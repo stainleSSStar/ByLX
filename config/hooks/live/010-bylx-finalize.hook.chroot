@@ -1,0 +1,62 @@
+#!/bin/sh
+set -eu
+
+chmod 0755 /usr/local/libexec/bylx-set-wallpaper
+rm -f /usr/local/bin/py3compile
+
+ln -sf ../usr/lib/os-release /etc/os-release
+
+sed -i 's|^DSHELL=.*|DSHELL=/usr/bin/fish|' /etc/adduser.conf
+
+if [ -f /etc/calamares/settings.conf ]; then
+    if grep -q '^branding:' /etc/calamares/settings.conf; then
+        sed -i 's|^branding:.*|branding: bylx|' /etc/calamares/settings.conf
+    else
+        sed -i '1a branding: bylx' /etc/calamares/settings.conf
+    fi
+    if grep -q '^modules-search:' /etc/calamares/settings.conf; then
+        sed -i 's|^modules-search:.*|modules-search: [ local, /usr/lib/calamares/modules ]|' /etc/calamares/settings.conf
+    else
+        sed -i '1a modules-search: [ local, /usr/lib/calamares/modules ]' /etc/calamares/settings.conf
+    fi
+fi
+
+if [ -f /etc/calamares/modules/users.conf ]; then
+    if grep -q '^user:' /etc/calamares/modules/users.conf; then
+        sed -i '/^[[:space:]]*shell:/d' /etc/calamares/modules/users.conf
+        awk '{print} /^user:/ {print "  shell: /usr/bin/fish"}' \
+            /etc/calamares/modules/users.conf > /tmp/bylx-users.conf
+        mv /tmp/bylx-users.conf /etc/calamares/modules/users.conf
+    else
+        printf '\nuser:\n  shell: /usr/bin/fish\n  home_permissions: "o700"\n' >> /etc/calamares/modules/users.conf
+    fi
+fi
+
+if [ -f /etc/calamares/modules/bootloader.conf ]; then
+    if grep -q '^efiBootloaderId:' /etc/calamares/modules/bootloader.conf; then
+        sed -i 's|^efiBootloaderId:.*|efiBootloaderId: debian|' /etc/calamares/modules/bootloader.conf
+    else
+        printf '\nefiBootloaderId: debian\n' >> /etc/calamares/modules/bootloader.conf
+    fi
+fi
+
+rm -f /usr/share/wayland-sessions/xfce-wayland.desktop /usr/share/wayland-sessions/xfce.desktop /usr/share/wayland-sessions/xfce4.desktop 2>/dev/null || true
+if [ -d /usr/share/wayland-sessions ] && find /usr/share/wayland-sessions -maxdepth 1 -type f | grep -q .; then
+    echo "ByLX build error: unexpected Wayland sessions remain" >&2
+    find /usr/share/wayland-sessions -maxdepth 1 -type f >&2
+    exit 1
+fi
+find /usr/share/xsessions -maxdepth 1 -type f ! -name 'xfce.desktop' -delete 2>/dev/null || true
+
+if dpkg-query -W -f='${Status}' xserver-xorg-core 2>/dev/null | grep -q 'install ok installed'; then
+    echo "ByLX build error: xserver-xorg-core was installed" >&2
+    exit 1
+fi
+
+dpkg-query -W -f='${Status}' xserver-xlibre-core >/dev/null
+
+systemctl enable lightdm.service NetworkManager.service cups.service bluetooth.service
+systemctl set-default graphical.target
+
+apt-get clean
+rm -rf /var/lib/apt/lists/*

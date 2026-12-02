@@ -1,0 +1,27 @@
+# Generated live-build state and artifacts
+/binary/
+/cache/
+/chroot/
+/.build/
+/.cache/
+/logs/
+/out/
+/tmp/
+
+# Disk images and test output
+*.iso
+*.img
+*.qcow2
+*.vmdk
+*.log
+*.ppm
+*.png.tmp
+
+# Host metadata
+.DS_Store
+
+# Local credentials and environment files
+.env
+.env.*
+*.pem
+*.key

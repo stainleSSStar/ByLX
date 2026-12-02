@@ -1,0 +1,12 @@
+Package: xorg xserver-xorg xserver-xorg-core xserver-xorg-video-all xserver-xorg-input-all xwayland
+Pin: release *
+Pin-Priority: -1
+
+Package: xlibre xserver-xlibre xserver-xlibre-core xserver-xlibre-video-all xserver-xlibre-input-all
+Pin: release o=XLibre
+Pin-Priority: 700
+
+# Keep the installed system on the kernel-compatible NVIDIA rebuild.
+Package: nvidia-* firmware-nvidia-gsp libnvidia-* libgl*-nvidia* libegl-nvidia* libgles-nvidia* xserver-xorg-video-nvidia
+Pin: release n=trixie-backports
+Pin-Priority: 700
