@@ -60,7 +60,7 @@ lb config \
     --debootstrap-options "--include=ca-certificates" \
     --binary-images iso-hybrid \
     --bootloaders "syslinux grub-efi" \
-    --bootappend-live "console=ttyS0,115200n8 systemd.show_status=yes" \
+    --bootappend-live "boot=live components quiet splash console=ttyS0,115200n8 systemd.show_status=yes" \
     --debian-installer none \
     --archive-areas "main contrib non-free non-free-firmware" \
     --mirror-chroot https://deb.debian.org/debian \
@@ -94,7 +94,18 @@ fi
 
 SCAN_DIR=$(mktemp -d)
 trap 'rm -rf "$SCAN_DIR"' EXIT HUP INT TERM
-xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$SCAN_DIR/filesystem.squashfs" >/dev/null 2>&1
+xorriso -osirrox on -indev "$ISO" \
+    -extract /live/filesystem.squashfs "$SCAN_DIR/filesystem.squashfs" \
+    -extract /isolinux/live.cfg "$SCAN_DIR/live.cfg" \
+    -extract /boot/grub/grub.cfg "$SCAN_DIR/grub.cfg" >/dev/null 2>&1
+if ! grep -q 'boot=live' "$SCAN_DIR/live.cfg" || ! grep -q 'boot=live' "$SCAN_DIR/grub.cfg"; then
+    echo "ByLX build error: live boot arguments are missing from the ISO" >&2
+    exit 1
+fi
+if ! grep -q 'console=ttyS0,115200n8' "$SCAN_DIR/live.cfg" || ! grep -q 'console=ttyS0,115200n8' "$SCAN_DIR/grub.cfg"; then
+    echo "ByLX build error: serial console arguments are missing from the ISO" >&2
+    exit 1
+fi
 if unsquashfs -ll "$SCAN_DIR/filesystem.squashfs" | grep -Eq '/var/lib/dkms/[^/]*\.key$'; then
     echo "ByLX build error: private DKMS key found in the ISO" >&2
     exit 1
