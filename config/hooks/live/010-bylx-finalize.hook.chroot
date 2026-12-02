@@ -6,7 +6,7 @@ rm -f /usr/local/bin/py3compile
 
 ln -sf ../usr/lib/os-release /etc/os-release
 
-sed -i 's|^DSHELL=.*|DSHELL=/usr/bin/fish|' /etc/adduser.conf
+sed -i 's|^[#[:space:]]*DSHELL=.*|DSHELL=/usr/bin/fish|' /etc/adduser.conf
 
 if [ -f /etc/calamares/settings.conf ]; then
     if grep -q '^branding:' /etc/calamares/settings.conf; then
@@ -54,6 +54,13 @@ if dpkg-query -W -f='${Status}' xserver-xorg-core 2>/dev/null | grep -q 'install
 fi
 
 dpkg-query -W -f='${Status}' xserver-xlibre-core >/dev/null
+
+rm -f /var/lib/dkms/mok.key
+if find /var/lib/dkms -maxdepth 1 -type f -name '*.key' | grep -q .; then
+    echo "ByLX build error: private DKMS key remains in the chroot" >&2
+    find /var/lib/dkms -maxdepth 1 -type f -name '*.key' >&2
+    exit 1
+fi
 
 systemctl enable lightdm.service NetworkManager.service cups.service bluetooth.service
 systemctl set-default graphical.target

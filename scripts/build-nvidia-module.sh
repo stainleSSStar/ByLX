@@ -72,8 +72,13 @@ mkdir -p "$ARTIFACT/dkms" "$ARTIFACT/modules"
 
 cp -a "/var/lib/dkms/nvidia-current/$DKMS_VERSION" "$ARTIFACT/dkms/"
 cp -a /lib/modules/"$KVER"/updates/dkms/nvidia-current*.ko* "$ARTIFACT/modules/"
-if [ -f /var/lib/dkms/mok.key ]; then
-    cp -a /var/lib/dkms/mok.key /var/lib/dkms/mok.pub "$ARTIFACT/"
+if [ -f /var/lib/dkms/mok.pub ]; then
+    cp -a /var/lib/dkms/mok.pub "$ARTIFACT/"
+fi
+
+if find "$ARTIFACT" -type f -name '*.key' | grep -q .; then
+    echo "Refusing to package a private DKMS key" >&2
+    exit 1
 fi
 
 printf '%s\n' "$KVER" > "$ARTIFACT/kver"

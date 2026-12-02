@@ -25,21 +25,34 @@ if [ ! -f config/package-lists/bylx.list.chroot ]; then
     exit 1
 fi
 
-SOURCE_DIRTY=false
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    SOURCE_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unborn)
-    SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD 2>/dev/null || echo 0)
-    if [ -n "$(git status --porcelain)" ]; then
-        SOURCE_DIRTY=true
-    fi
-else
+if [ -z "${SOURCE_COMMIT:-}" ] || [ -z "${SOURCE_DATE_EPOCH:-}" ] || [ -z "${SOURCE_DIRTY:-}" ]; then
     SOURCE_COMMIT=unknown
     SOURCE_DATE_EPOCH=0
     SOURCE_DIRTY=true
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        SOURCE_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unborn)
+        SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD 2>/dev/null || echo 0)
+        SOURCE_DIRTY=false
+        if [ -n "$(git status --porcelain)" ]; then
+            SOURCE_DIRTY=true
+        fi
+    fi
+fi
+case "$SOURCE_DIRTY" in
+    true|false) ;;
+    *)
+        echo "Invalid SOURCE_DIRTY value: $SOURCE_DIRTY" >&2
+        exit 1
+        ;;
+esac
+if [ "$SOURCE_DIRTY" = true ] && [ "${BYLX_ALLOW_DIRTY:-0}" != 1 ]; then
+    echo "Refusing to build from a dirty source tree; set BYLX_ALLOW_DIRTY=1 for development builds" >&2
+    exit 1
 fi
 export SOURCE_COMMIT SOURCE_DATE_EPOCH SOURCE_DIRTY
 
 lb clean --all
+rm -f ./*.iso
 
 lb config \
     --architecture amd64 \
@@ -47,6 +60,7 @@ lb config \
     --debootstrap-options "--include=ca-certificates" \
     --binary-images iso-hybrid \
     --bootloaders "syslinux grub-efi" \
+    --bootappend-live "console=ttyS0,115200n8 systemd.show_status=yes" \
     --debian-installer none \
     --archive-areas "main contrib non-free non-free-firmware" \
     --mirror-chroot https://deb.debian.org/debian \
@@ -72,9 +86,17 @@ fi
 
 lb build
 
-ISO=$(find . -maxdepth 1 -type f -name '*.iso' | head -n 1)
-if [ -z "$ISO" ] || [ ! -f "$ISO" ]; then
-    echo "live-build did not produce an ISO" >&2
+ISO=./live-image-amd64.hybrid.iso
+if [ ! -s "$ISO" ]; then
+    echo "live-build did not produce the expected ISO: $ISO" >&2
+    exit 1
+fi
+
+SCAN_DIR=$(mktemp -d)
+trap 'rm -rf "$SCAN_DIR"' EXIT HUP INT TERM
+xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$SCAN_DIR/filesystem.squashfs" >/dev/null 2>&1
+if unsquashfs -ll "$SCAN_DIR/filesystem.squashfs" | grep -Eq '/var/lib/dkms/[^/]*\.key$'; then
+    echo "ByLX build error: private DKMS key found in the ISO" >&2
     exit 1
 fi
 
@@ -92,7 +114,12 @@ else
     : > out/ByLX-13-amd64.packages.tsv
 fi
 
-BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+if [ "$SOURCE_DATE_EPOCH" -gt 0 ] 2>/dev/null; then
+    BUILD_DATE=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)
+else
+    BUILD_DATE=$BUILT_AT
+fi
 LIVE_BUILD_VERSION=$(lb --version 2>/dev/null | head -n 1 || true)
 PACKAGE_COUNT=$(wc -l < out/ByLX-13-amd64.packages.tsv | tr -d ' ')
 ISO_SIZE=$(stat -c %s out/ByLX-13-amd64.iso)
@@ -106,12 +133,14 @@ jq -n \
     --arg source_date_epoch "$SOURCE_DATE_EPOCH" \
     --argjson source_dirty "$SOURCE_DIRTY" \
     --arg build_date "$BUILD_DATE" \
+    --arg built_at "$BUILT_AT" \
     --arg builder_image "${BUILDER_IMAGE:-local}" \
+    --arg builder_image_id "${BUILDER_IMAGE_ID:-unknown}" \
     --arg live_build_version "$LIVE_BUILD_VERSION" \
     --arg iso_sha256 "$ISO_SHA256" \
     --argjson iso_size "$ISO_SIZE" \
     --argjson package_count "$PACKAGE_COUNT" \
-    '{product:$product,version:$version,architecture:$architecture,source_commit:$source_commit,source_date_epoch:$source_date_epoch,source_dirty:$source_dirty,build_date:$build_date,builder_image:$builder_image,live_build_version:$live_build_version,iso_sha256:$iso_sha256,iso_size_bytes:$iso_size,package_count:$package_count}' \
+    '{product:$product,version:$version,architecture:$architecture,source_commit:$source_commit,source_date_epoch:$source_date_epoch,source_dirty:$source_dirty,build_date:$build_date,built_at:$built_at,builder_image:$builder_image,builder_image_id:$builder_image_id,live_build_version:$live_build_version,iso_sha256:$iso_sha256,iso_size_bytes:$iso_size,package_count:$package_count}' \
     > out/ByLX-13-amd64.build-manifest.json
 
 echo "Built $ROOT/out/ByLX-13-amd64.iso"

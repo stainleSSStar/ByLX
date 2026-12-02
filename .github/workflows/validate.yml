@@ -3,6 +3,7 @@ name: Validate ByLX source
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   static-checks:
@@ -15,8 +16,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck fish libxml2-utils desktop-file-utils
 
-      - name: Shell syntax and ShellCheck
+      - name: Shell and Python syntax
         run: |
+          python3 -m py_compile scripts/smoke-test.py
           sh -n scripts/build.sh scripts/build-docker.sh scripts/build-nvidia-module.sh scripts/prepare-rosetta-builder.sh scripts/preflight.sh scripts/publish-source.sh
           sh -n config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot
           sh -n config/includes.chroot/usr/local/libexec/bylx-set-wallpaper
@@ -37,3 +39,45 @@ jobs:
 
       - name: Build amd64 toolchain image
         run: docker build --platform linux/amd64 -f Dockerfile.amd64 -t bylx-builder:ci .
+
+      - name: Validate XLibre repository and package set
+        run: |
+          docker run --rm --platform linux/amd64 \
+            -v "$PWD:/work:ro" \
+            bylx-builder:ci /work/scripts/test-container.sh /work
+
+  full-build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Build ByLX ISO
+        run: ./scripts/build-docker.sh
+
+      - name: Run strict BIOS and UEFI smoke tests
+        run: |
+          docker run --rm --privileged --platform linux/amd64 \
+            -v "$PWD:/work:rw" \
+            bylx-builder:13-amd64 /bin/bash -lc \
+            'cd /work && ./scripts/smoke-test.sh out/ByLX-13-amd64.iso'
+
+      - name: Upload validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: bylx-validation
+          path: |
+            out/ByLX-13-amd64.iso.sha256
+            out/ByLX-13-amd64.build-manifest.json
+            out/ByLX-13-amd64.packages.tsv
+            out/smoke/xorriso-report.txt
+            out/smoke/smoke-report.json
+            out/smoke/bios/**
+            out/smoke/uefi/**
+          if-no-files-found: error

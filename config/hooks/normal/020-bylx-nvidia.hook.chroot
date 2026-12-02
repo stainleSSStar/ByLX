@@ -5,6 +5,10 @@ ARTIFACT=/opt/bylx-nvidia
 if [ ! -d "$ARTIFACT" ]; then
     exit 0
 fi
+if find "$ARTIFACT" -type f -name '*.key' | grep -q .; then
+    echo "Refusing to inject a private DKMS key" >&2
+    exit 1
+fi
 
 KVER=$(cat "$ARTIFACT/kver")
 PACKAGE_VERSION=$(cat "$ARTIFACT/package-version")
@@ -24,11 +28,19 @@ mkdir -p /var/lib/dkms/nvidia-current /lib/modules/"$KVER"/updates/dkms
 rm -rf "/var/lib/dkms/nvidia-current/$DKMS_VERSION"
 cp -a "$ARTIFACT/dkms/nvidia-current/$DKMS_VERSION" /var/lib/dkms/nvidia-current/
 cp -a "$ARTIFACT/modules/." /lib/modules/"$KVER"/updates/dkms/
-if [ -f "$ARTIFACT/mok.key" ]; then
-    cp -a "$ARTIFACT/mok.key" "$ARTIFACT/mok.pub" /var/lib/dkms/
+if [ -f "$ARTIFACT/mok.pub" ]; then
+    cp -a "$ARTIFACT/mok.pub" /var/lib/dkms/
 fi
 
 rm -f /etc/dkms/no-autoinstall
+if dpkg-query -W -f='${Status}' apfs-dkms 2>/dev/null | grep -q 'install ok installed'; then
+    dpkg-reconfigure -f noninteractive apfs-dkms
+fi
+if ! find /lib/modules/"$KVER"/updates/dkms -maxdepth 1 -name 'apfs.ko*' | grep -q .; then
+    echo "Missing APFS module after DKMS configuration: $KVER" >&2
+    exit 1
+fi
+
 depmod -a "$KVER"
 update-initramfs -u -k "$KVER"
 

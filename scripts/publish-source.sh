@@ -22,7 +22,7 @@ fi
 git add .
 git diff --cached --check
 
-if git diff --cached --name-only | grep -Eq '^(out|binary|cache|chroot|\.build|\.cache|logs|tmp)/|\.(iso|img|qcow2|vmdk|log|ppm)$'; then
+if git ls-files | grep -Eq '^(out|binary|cache|chroot|\.build|\.cache|logs|tmp)/|\.(iso|img|qcow2|vmdk|log|ppm)$'; then
     echo "Refusing to publish generated build artifacts" >&2
     exit 1
 fi
@@ -43,16 +43,33 @@ elif ! git diff --cached --quiet; then
     git commit -m "Update ByLX source"
 fi
 
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks detect --source . --no-banner --redact
+elif [ "${BYLX_ALLOW_UNSCANNED:-0}" != 1 ]; then
+    echo "gitleaks is required before publication" >&2
+    exit 1
+fi
+
+EXPECTED_REMOTE=https://github.com/stainleSSStar/ByLX.git
 if ! git remote get-url origin >/dev/null 2>&1; then
     gh repo create stainleSSStar/ByLX \
         --public \
         --source=. \
         --remote=origin \
-        --push \
         --description "Debian 13 XFCE live ISO with XLibre and broad hardware support"
-else
-    git push -u origin main
 fi
+
+REMOTE=$(git remote get-url origin)
+case "$REMOTE" in
+    "$EXPECTED_REMOTE"|git@github.com:stainleSSStar/ByLX.git)
+        ;;
+    *)
+        echo "Refusing to push to unexpected remote: $REMOTE" >&2
+        exit 1
+        ;;
+esac
+
+git push -u origin main
 
 gh repo view stainleSSStar/ByLX \
     --json nameWithOwner,visibility,defaultBranchRef,url
