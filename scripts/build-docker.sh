@@ -57,7 +57,8 @@ esac
 IMAGE=${BYLX_BUILDER_IMAGE:-$DEFAULT_IMAGE}
 CONTAINER=bylx-build-$$
 ARTIFACT_DIR=
-STAGE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/bylx-build.XXXXXX")
+mkdir -p "$ROOT/.cache"
+STAGE_DIR=$(mktemp -d "$ROOT/.cache/bylx-build.XXXXXX")
 
 cleanup() {
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
