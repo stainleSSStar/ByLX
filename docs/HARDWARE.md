@@ -8,18 +8,22 @@ Physical hardware cannot be fully covered by automated testing. VM success does 
 
 - ISO: `out/ByLX-13-amd64.iso`
 - Size: `2080374784` bytes (about 1.94 GiB)
-- SHA-256: `c67f7635c203700bf24b603b90dfea102034fef73165eef4e0ff2357c69c3760`
-- Build date: `2026-12-02T05:31:12Z`
+- SHA-256: `282eb7bf4f92f94dc7cd725760df7e7c4be4c8b78d3a6566da7bc1f398c438ef`
+- Source commit: `9b1f54dc139529a974f19501f704b2a6d4b005e1`
+- Built at: `2026-12-03T18:06:14Z`
 - Architecture: `amd64` / `x86_64`
+- Build manifest: `out/ByLX-13-amd64.build-manifest.json`
 
 Automated validation completed:
 
+- The checksum file verifies the release ISO successfully.
 - El Torito catalog contains both BIOS (`/isolinux/isolinux.bin`) and UEFI (`/boot/grub/efi.img`) boot images.
 - The ISO has an MBR/GPT/APM hybrid system area.
-- SeaBIOS and OVMF TCG boots reached the graphical boot screen and ByLX LightDM greeter.
-- A serial-enabled UEFI diagnostic boot reached the live-system login prompt.
-- A temporary autologin diagnostic image derived from the candidate reached the XFCE desktop with the ByLX wallpaper and `Install ByLX` launcher. The diagnostic image is not the release artifact.
+- Strict SeaBIOS and OVMF TCG tests passed against the actual release ISO. Both reached the live login, passed component checks, and started an active XFCE X11 session.
+- Both firmware modes verified the ByLX wallpaper initialization marker and the executable `Install ByLX` desktop launcher.
+- Desktop screenshots and serial evidence are recorded in `out/smoke/bios/` and `out/smoke/uefi/`; the combined result is `out/smoke/smoke-report.json`.
 - Installed-package checks confirmed XLibre, XFCE, Fish, Calamares, and the NVIDIA 550 Backports driver; `xserver-xorg-core` is absent.
+- The embedded filesystem contains the APFS and NVIDIA DKMS modules and no private DKMS key.
 - The default live login is `user` with password `live`.
 - `nvidia-persistenced` reports failure in QEMU because no NVIDIA GPU is present; physical NVIDIA hardware still requires validation.
 

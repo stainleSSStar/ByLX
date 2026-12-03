@@ -26,7 +26,7 @@ The desktop combines Debian's broad firmware and open-driver support with NVIDIA
 
 The documented build entrypoint is `scripts/build-docker.sh`. It uses the native amd64 Dockerfile on amd64 hosts and automatically detects the Docker daemon architecture. On Apple Silicon, the verified workflow is an x86_64 Colima VM running under QEMU. See [docs/BUILD.md](docs/BUILD.md) for Docker and Colima commands.
 
-Generated files are written to `out/`, including `ByLX-13-amd64.iso` and its checksum. The `out/` directory and ISO images are ignored by Git and must not be committed.
+Generated files are written to `out/`, including `ByLX-13-amd64.iso` and its checksum. The `out/` directory and ISO images are ignored by Git and must not be committed. Validate the final artifact with `./scripts/smoke-test.sh out/ByLX-13-amd64.iso`; see [docs/BUILD.md](docs/BUILD.md#validation) for validation and Colima cleanup instructions.
 
 ## Write the ISO to USB
 

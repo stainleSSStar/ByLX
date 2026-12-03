@@ -53,6 +53,27 @@ Verify the ISO checksum with:
 
 `out/`, `binary/`, `cache/`, `chroot/`, `.build/`, and `logs/` are generated state. They are ignored by Git and must not be committed. ISO images must be handled separately from source.
 
+## Validation
+
+Run the strict BIOS and UEFI smoke test against the actual release ISO:
+
+```sh
+./scripts/smoke-test.sh out/ByLX-13-amd64.iso
+```
+
+The test verifies hybrid boot metadata, serial login, package/component state, the active XFCE X11 session, the ByLX wallpaper, the `Install ByLX` launcher, and non-blank desktop screenshots. Evidence is written to `out/smoke/`.
+
+## Cleaning up Colima
+
+Colima's data disk can grow substantially during a live-build. After preserving the files in `out/`, remove the build VM and its container runtime data:
+
+```sh
+colima stop bylx-amd64
+colima delete -f -d bylx-amd64
+```
+
+This deletes the `bylx-amd64` VM, Docker images, containers, and build caches. It does not delete the host-side `out/` directory. If an orphaned disk remains under `~/.colima/_lima/_disks/`, confirm that it belongs to the deleted ByLX profile before removing that specific directory.
+
 ## Common issues
 
 - **Loop-device or mount errors:** use the `--privileged` container invocation shown above.
