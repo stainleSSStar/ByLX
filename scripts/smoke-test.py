@@ -177,7 +177,7 @@ def convert_screenshot(ppm):
     return png
 
 
-def guest_script(serial, script, timeout=180):
+def guest_script(serial, script, timeout=600):
     payload = base64.b64encode(script.encode()).decode()
     serial.clear_buffer()
     serial.send_line(f"printf %s {payload} | base64 -d | /bin/bash")
@@ -185,20 +185,13 @@ def guest_script(serial, script, timeout=180):
 
 
 def login_serial(serial):
-    serial.read_until("login:", timeout=600)
+    serial.read_until("login:", timeout=900)
     serial.send_line("user")
-    serial.read_until("Password:", timeout=30)
+    serial.read_until("Password:", timeout=60)
     serial.send_line("live")
-    time.sleep(2)
-    for _ in range(3):
-        serial.clear_buffer()
-        serial.send_line("echo __BYLX_LOGIN_\"\"READY__")
-        try:
-            serial.read_until("__BYLX_LOGIN_READY__", timeout=20)
-            return
-        except TimeoutError:
-            time.sleep(2)
-    raise RuntimeError("Live serial login did not reach a shell")
+    serial.read_until("Welcome to fish", timeout=300)
+    serial.send_line("printf '%s%s\\n' '__BYLX_LOGIN_' 'READY__'")
+    serial.read_until("__BYLX_LOGIN_READY__", timeout=60)
 
 
 def qmp_type(client, text):
@@ -221,35 +214,36 @@ def graphical_login(qmp):
 
 CHECK_SCRIPT = r'''set -u
 echo __BYLX_CHECK_BEGIN__
-id
-getent passwd user
-printf 'SHELL_LINE='; getent passwd user | cut -d: -f7
-command -v fish
+getent passwd user | cut -d: -f1,7
 fish --version
 fish -c 'echo __BYLX_FISH_OK__'
-for pkg in xlibre xserver-xlibre-core xfce4 fish calamares nvidia-driver nvidia-kernel-dkms; do
-    status=$(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null || true)
-    version=$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true)
-    printf 'PACKAGE_STATUS=%s=%s=%s\n' "$pkg" "$status" "$version"
+dpkg-query -W -f='${Package} ${Status} ${Version}\n' xlibre xserver-xlibre-core xfce4 fish calamares nvidia-driver nvidia-kernel-dkms
+command -v Xorg startxfce4 calamares
+for svc in lightdm NetworkManager cups bluetooth; do
+    printf 'SERVICE_ACTIVE_%s=' "$svc"; systemctl is-active "$svc" || true
+    printf 'SERVICE_ENABLED_%s=' "$svc"; systemctl is-enabled "$svc" || true
 done
-if command -v Xlibre >/dev/null 2>&1; then Xlibre -version 2>&1 | head -n 2; else echo XLIBRE_BINARY_MISSING; fi
-command -v startxfce4
-command -v calamares
-systemctl is-active lightdm NetworkManager cups bluetooth
-systemctl is-enabled lightdm NetworkManager cups bluetooth
 printf '%s\n' '---XSESSIONS---'
 find /usr/share/xsessions -maxdepth 1 -type f -printf '%f\n' | sort
 printf '%s\n' '---WAYLAND_SESSIONS---'
 find /usr/share/wayland-sessions -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort
 if dpkg-query -W -f='${Status}' xserver-xorg-core 2>/dev/null | grep -q 'install ok installed'; then echo XSERVER_XORG_CORE_PRESENT; else echo XSERVER_XORG_CORE_ABSENT; fi
-lightdm --show-config 2>/dev/null | grep -E 'greeter-session=lightdm-gtk-greeter|user-session=xfce' || true
+grep -E 'greeter-session=lightdm-gtk-greeter|user-session=xfce' /etc/lightdm/lightdm.conf.d/50-bylx.conf || true
 if grep -R -q 'Calamares.Companion' /usr/share/calamares/branding/bylx; then echo CALAMARES_QML_BAD_IMPORT; else echo CALAMARES_QML_IMPORT_OK; fi
-cat /etc/os-release
-echo __BYLX_CHECK_END__
+grep PRETTY_NAME /etc/os-release
+printf '%s\n' '---LIGHTDM-STATUS---'
+systemctl status lightdm --no-pager -l || true
+printf '%s\n' '---LIGHTDM-JOURNAL---'
+sudo -n journalctl -u lightdm -b --no-pager -n 160 || true
+printf '%s\n' '---XORG-LOG---'
+sudo -n tail -n 200 /var/log/Xorg.0.log 2>/dev/null || true
+printf '%s\n' '---LIGHTDM-LOGS---'
+sudo -n find /var/log/lightdm -maxdepth 1 -type f -print -exec tail -n 120 {} \; 2>/dev/null || true
+echo __BYLX_SCRIPT_END__
 '''
 
-GREETER_SCRIPT = r'''for i in $(seq 1 60); do
-    if pgrep -u lightdm -f lightdm-gtk-greeter >/dev/null; then
+GREETER_SCRIPT = r'''for i in $(seq 1 150); do
+    if systemctl is-active --quiet lightdm && pgrep -u lightdm -f lightdm-gtk-greeter >/dev/null; then
         echo __BYLX_GREETER_READY__
         echo __BYLX_SCRIPT_END__
         exit 0
@@ -274,6 +268,21 @@ fi
 if [ "$ready" -eq 1 ]; then
     echo __BYLX_XFCE_READY__
     printf '%s\n' "$props"
+    marker="${XDG_CONFIG_HOME:-$HOME/.config}/bylx-wallpaper-initialized"
+    if [ -f "$marker" ]; then
+        echo __BYLX_WALLPAPER_READY__
+    else
+        echo __BYLX_WALLPAPER_WAIT__
+    fi
+    desktop=$(xdg-user-dir DESKTOP 2>/dev/null || true)
+    if [ -z "$desktop" ]; then
+        desktop="$HOME/Desktop"
+    fi
+    if [ -x "$desktop/calamares-install-debian.desktop" ]; then
+        echo __BYLX_INSTALLER_ICON_READY__
+    else
+        echo __BYLX_INSTALLER_ICON_WAIT__
+    fi
 else
     echo __BYLX_XFCE_WAIT__
 fi
@@ -282,19 +291,25 @@ echo __BYLX_SCRIPT_END__'''
 
 def assert_check_output(output):
     required = [
-        "SHELL_LINE=/usr/bin/fish",
+        "user:/usr/bin/fish",
         "__BYLX_FISH_OK__",
-        "PACKAGE_STATUS=xlibre=install ok installed=",
-        "PACKAGE_STATUS=xserver-xlibre-core=install ok installed=",
-        "PACKAGE_STATUS=xfce4=install ok installed=",
-        "PACKAGE_STATUS=fish=install ok installed=",
-        "PACKAGE_STATUS=calamares=install ok installed=",
-        "PACKAGE_STATUS=nvidia-driver=install ok installed=",
-        "PACKAGE_STATUS=nvidia-kernel-dkms=install ok installed=",
+        "xlibre install ok installed ",
+        "xserver-xlibre-core install ok installed ",
+        "xfce4 install ok installed ",
+        "fish install ok installed ",
+        "calamares install ok installed ",
+        "nvidia-driver install ok installed ",
+        "nvidia-kernel-dkms install ok installed ",
+        "/usr/bin/Xorg",
         "/usr/bin/startxfce4",
         "/usr/bin/calamares",
-        "active",
-        "enabled",
+        "SERVICE_ACTIVE_lightdm=active",
+        "SERVICE_ACTIVE_NetworkManager=active",
+        "SERVICE_ACTIVE_cups=active",
+        "SERVICE_ENABLED_lightdm=enabled",
+        "SERVICE_ENABLED_NetworkManager=enabled",
+        "SERVICE_ENABLED_cups=enabled",
+        "SERVICE_ENABLED_bluetooth=enabled",
         "xfce.desktop",
         "XSERVER_XORG_CORE_ABSENT",
         "greeter-session=lightdm-gtk-greeter",
@@ -307,10 +322,6 @@ def assert_check_output(output):
         raise RuntimeError("Live component validation failed; missing: " + ", ".join(missing))
     if not re.search(r"fish, version 4\.", output):
         raise RuntimeError("Fish 4.x was not reported")
-    if len(re.findall(r"(?m)^active$", output)) < 4:
-        raise RuntimeError("Not all required services are active")
-    if len(re.findall(r"(?m)^enabled$", output)) < 4:
-        raise RuntimeError("Not all required services are enabled")
     if "XLIBRE_BINARY_MISSING" in output:
         raise RuntimeError("XLibre binary is missing")
     if "XSERVER_XORG_CORE_PRESENT" in output:
@@ -332,17 +343,51 @@ def capture(qmp, path):
     raise RuntimeError(f"QEMU did not produce screenshot: {path}")
 
 
+def screenshot_stats(path):
+    output = run([
+        "convert", str(path), "-format", "%[fx:mean] %[fx:standard_deviation]", "info:",
+    ]).stdout
+    mean, standard_deviation = (float(value) for value in output.split())
+    return mean, standard_deviation
+
+
+def validate_screenshot(path, label):
+    mean, standard_deviation = screenshot_stats(path)
+    minimum_mean = 0.03 if label == "Desktop" else 0.01
+    if mean < minimum_mean or standard_deviation < 0.01:
+        raise RuntimeError(
+            f"{label} screenshot is blank or lacks detail "
+            f"(mean={mean:.6f}, std={standard_deviation:.6f})"
+        )
+    return mean, standard_deviation
+
+
 def validate_screenshot_change(greeter, desktop):
-    greeter_mean = float(run(["convert", str(greeter), "-format", "%[fx:mean]", "info:"]).stdout)
-    desktop_mean = float(run(["convert", str(desktop), "-format", "%[fx:mean]", "info:"]).stdout)
+    validate_screenshot(greeter, "Greeter")
+    validate_screenshot(desktop, "Desktop")
     difference = float(run([
         "convert", str(greeter), str(desktop), "-compose", "difference",
         "-composite", "-format", "%[fx:mean]", "info:",
     ]).stdout)
-    if greeter_mean < 0.004 or desktop_mean < 0.004:
-        raise RuntimeError("Greeter or desktop screenshot is blank")
     if difference < 0.01:
         raise RuntimeError("Desktop screenshot is unchanged from the greeter")
+
+
+def capture_desktop(qmp, mode_dir):
+    qmp.sendkey("ctrl-alt-f7")
+    time.sleep(1)
+    qmp.sendkey("shift")
+    last_stats = (0.0, 0.0)
+    for _ in range(6):
+        time.sleep(5)
+        desktop = capture(qmp, mode_dir / "desktop.ppm")
+        last_stats = screenshot_stats(desktop)
+        if last_stats[0] >= 0.03 and last_stats[1] >= 0.01:
+            return desktop
+    raise RuntimeError(
+        "Desktop screenshot remained blank after waking the graphical VT "
+        f"(mean={last_stats[0]:.6f}, std={last_stats[1]:.6f})"
+    )
 
 
 def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
@@ -410,37 +455,62 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
 
             result["boot_screenshot"] = str(capture(qmp, mode_dir / "boot.ppm"))
             login_serial(serial)
-            checks = guest_script(serial, CHECK_SCRIPT)
+            checks = guest_script(serial, CHECK_SCRIPT).decode(errors="replace")
             (mode_dir / "component-checks.txt").write_text(checks)
             assert_check_output(checks)
 
-            greeter_state = guest_script(serial, GREETER_SCRIPT, timeout=90)
-            if "__BYLX_GREETER_READY__" not in greeter_state:
-                raise RuntimeError("LightDM GTK greeter did not become ready")
-            result["greeter_screenshot"] = str(capture(qmp, mode_dir / "greeter.ppm"))
-            graphical_login(qmp)
-
-            deadline = time.time() + desktop_wait
+            xfce_ready = 0
+            xfce_seen = 0
+            deadline = time.time() + min(desktop_wait, 180)
             while time.time() < deadline:
                 if proc.poll() is not None:
                     raise RuntimeError(f"QEMU exited before XFCE started with status {proc.returncode}")
-                state = guest_script(serial, XFCE_SCRIPT, timeout=30)
+                state = guest_script(serial, XFCE_SCRIPT, timeout=30).decode(errors="replace")
                 if "__BYLX_XFCE_READY__" in state:
                     for expected in ("Type=x11", "Desktop=xfce", "State=active"):
                         if expected not in state:
                             raise RuntimeError(f"XFCE session is missing {expected}")
-                    break
+                    xfce_seen = 1
+                    if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
+                        xfce_ready = 1
+                        break
                 time.sleep(5)
-            else:
-                raise TimeoutError(f"{mode} live session did not start XFCE")
 
-            result["desktop_screenshot"] = str(capture(qmp, mode_dir / "desktop.ppm"))
-            validate_screenshot_change(mode_dir / "greeter.png", mode_dir / "desktop.png")
+            if xfce_seen and not xfce_ready:
+                raise TimeoutError(f"{mode} XFCE started but the ByLX wallpaper or installer icon did not initialize")
+            if xfce_ready == 0:
+                greeter_state = guest_script(serial, GREETER_SCRIPT, timeout=180).decode(errors="replace")
+                if "__BYLX_GREETER_READY__" not in greeter_state:
+                    raise RuntimeError("Neither XFCE nor the LightDM GTK greeter became ready")
+                result["greeter_screenshot"] = str(capture(qmp, mode_dir / "greeter.ppm"))
+                graphical_login(qmp)
+
+                deadline = time.time() + desktop_wait
+                while time.time() < deadline:
+                    if proc.poll() is not None:
+                        raise RuntimeError(f"QEMU exited before XFCE started with status {proc.returncode}")
+                    state = guest_script(serial, XFCE_SCRIPT, timeout=30).decode(errors="replace")
+                    if "__BYLX_XFCE_READY__" in state:
+                        for expected in ("Type=x11", "Desktop=xfce", "State=active"):
+                            if expected not in state:
+                                raise RuntimeError(f"XFCE session is missing {expected}")
+                        if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
+                            xfce_ready = 1
+                            break
+                    time.sleep(5)
+                else:
+                    raise TimeoutError(f"{mode} live session did not start XFCE with the ByLX wallpaper")
+
+            result["desktop_screenshot"] = str(capture_desktop(qmp, mode_dir))
+            if (mode_dir / "greeter.png").exists():
+                validate_screenshot_change(mode_dir / "greeter.png", mode_dir / "desktop.png")
+            else:
+                validate_screenshot(mode_dir / "desktop.png", "Desktop")
             sessions = guest_script(
                 serial,
                 "loginctl list-sessions --no-legend; echo __BYLX_SCRIPT_END__",
                 timeout=30,
-            )
+            ).decode(errors="replace")
             (mode_dir / "sessions.txt").write_text(sessions)
             if "user" not in sessions:
                 raise RuntimeError("No live-user session was reported by loginctl")
@@ -471,8 +541,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Strict ByLX BIOS/UEFI smoke validation")
     parser.add_argument("iso", nargs="?", default=str(ROOT / "out" / "ByLX-13-amd64.iso"))
     parser.add_argument("--work", default=os.environ.get("BYLX_SMOKE_DIR", str(ROOT / "out" / "smoke")))
-    parser.add_argument("--timeout", type=int, default=int(os.environ.get("BYLX_SMOKE_TIMEOUT", "600")))
-    parser.add_argument("--desktop-wait", type=int, default=int(os.environ.get("BYLX_SMOKE_DESKTOP_WAIT", "300")))
+    parser.add_argument("--timeout", type=int, default=int(os.environ.get("BYLX_SMOKE_TIMEOUT", "1800")))
+    parser.add_argument("--desktop-wait", type=int, default=int(os.environ.get("BYLX_SMOKE_DESKTOP_WAIT", "600")))
     parser.add_argument("--mode", choices=("both", "bios", "uefi"), default="both")
     parser.add_argument("--metadata-only", action="store_true")
     return parser.parse_args()

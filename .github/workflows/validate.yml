@@ -21,10 +21,12 @@ jobs:
           python3 -m py_compile scripts/smoke-test.py
           sh -n scripts/build.sh scripts/build-docker.sh scripts/build-nvidia-module.sh scripts/prepare-rosetta-builder.sh scripts/preflight.sh scripts/publish-source.sh
           sh -n config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot
-          sh -n config/includes.chroot/usr/local/libexec/bylx-set-wallpaper
+          sh -n config/includes.chroot/usr/local/libexec/bylx-set-wallpaper \
+            config/includes.chroot/usr/bin/add-calamares-desktop-icon
           bash -n scripts/test-container.sh scripts/smoke-test.sh
           shellcheck scripts/*.sh config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot \
             config/includes.chroot/usr/local/libexec/bylx-set-wallpaper \
+            config/includes.chroot/usr/bin/add-calamares-desktop-icon \
             config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final \
             config/includes.chroot/usr/share/calamares/helpers/calamares-sources-media
 
@@ -49,7 +51,7 @@ jobs:
   full-build:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 

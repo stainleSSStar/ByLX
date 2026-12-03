@@ -1,0 +1,19 @@
+[Unit]
+Description=ByLX serial console
+ConditionPathExists=/dev/ttyS0
+After=systemd-user-sessions.service plymouth-quit-wait.service
+
+[Service]
+ExecStart=-/sbin/agetty -o '-- \\u' --noreset --noclear --keep-baud 115200,57600,38400,9600 - linux
+Type=idle
+Restart=always
+RestartSec=2
+UtmpIdentifier=ttyS0
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/ttyS0
+TTYReset=yes
+TTYVHangup=yes
+
+[Install]
+WantedBy=multi-user.target

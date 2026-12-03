@@ -19,6 +19,8 @@
 
 # Host metadata
 .DS_Store
+__pycache__/
+*.pyc
 
 # Local credentials and environment files
 .env

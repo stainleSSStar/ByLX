@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+DESKTOP=$(xdg-user-dir DESKTOP 2>/dev/null || true)
+if [ -z "$DESKTOP" ]; then
+    DESKTOP="$HOME/Desktop"
+fi
+mkdir -p "$DESKTOP"
+
+LAUNCHER="$DESKTOP/calamares-install-debian.desktop"
+cp /usr/share/applications/calamares-install-debian.desktop "$LAUNCHER"
+chmod 0755 "$LAUNCHER"
+
+if [ "${XDG_CURRENT_DESKTOP-}" = "XFCE" ]; then
+    gio set --type=string "$LAUNCHER" metadata::trusted true
+    gio set --type=string "$LAUNCHER" metadata::xfce-exe-checksum \
+        "$(sha256sum "$LAUNCHER" | cut -d' ' -f1)"
+    touch "$LAUNCHER"
+fi

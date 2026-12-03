@@ -1,6 +1,17 @@
 #!/bin/sh
 set -eu
 
+if [ "${1-}" != "--foreground" ]; then
+    "$0" --foreground >/dev/null 2>&1 &
+    exit 0
+fi
+
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+DISPLAY="${DISPLAY:-:0}"
+XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+export XDG_RUNTIME_DIR DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+
 MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/bylx-wallpaper-initialized"
 WALLPAPER=/usr/share/backgrounds/bylx/byLX-wallpaper.png
 
@@ -16,24 +27,53 @@ if [ ! -f "$WALLPAPER" ]; then
     exit 0
 fi
 
-MONITORS=$(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 {print $NF}' || true)
-FAILED=0
+MONITORS=""
+attempt=0
+while [ "$attempt" -lt 60 ]; do
+    if pgrep -u "$(id -u)" -x xfdesktop >/dev/null 2>&1; then
+        MONITORS=$(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 {print $NF}' || true)
+        if [ -n "$MONITORS" ]; then
+            break
+        fi
+    fi
+    sleep 1
+    attempt=$((attempt + 1))
+done
 
 if [ -z "$MONITORS" ]; then
     exit 0
 fi
 
-for monitor in $MONITORS; do
-    base="/backdrop/screen0/monitor${monitor}/workspace0"
-    if ! xfconf-query -c xfce4-desktop -p "$base/last-image" -s "$WALLPAPER" --create >/dev/null 2>&1 \
-        || ! xfconf-query -c xfce4-desktop -p "$base/image-style" -t int -s 5 --create >/dev/null 2>&1; then
-        FAILED=1
+FAILED=1
+attempt=0
+while [ "$attempt" -lt 30 ]; do
+    FAILED=0
+    for monitor in $MONITORS; do
+        base="/backdrop/screen0/monitor${monitor}/workspace0"
+        if ! xfconf-query -c xfce4-desktop -p "$base/last-image" -t string -s "$WALLPAPER" --create >/dev/null 2>&1 \
+            || ! xfconf-query -c xfce4-desktop -p "$base/image-style" -t int -s 5 --create >/dev/null 2>&1; then
+            FAILED=1
+        fi
+    done
+    if [ "$FAILED" -eq 0 ]; then
+        break
     fi
+    sleep 1
+    attempt=$((attempt + 1))
 done
 
 if [ "$FAILED" -ne 0 ]; then
     exit 0
 fi
+
+for monitor in $MONITORS; do
+    base="/backdrop/screen0/monitor${monitor}/workspace0"
+    image=$(xfconf-query -c xfce4-desktop -p "$base/last-image" 2>/dev/null || true)
+    style=$(xfconf-query -c xfce4-desktop -p "$base/image-style" 2>/dev/null || true)
+    if [ "$image" != "$WALLPAPER" ] || [ "$style" != "5" ]; then
+        exit 0
+    fi
+done
 
 mkdir -p "$(dirname "$MARKER")"
 touch "$MARKER"
