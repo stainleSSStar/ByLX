@@ -7,12 +7,14 @@ Physical hardware cannot be fully covered by automated testing. VM success does 
 ## Current candidate
 
 - ISO: `out/ByLX-13-amd64.iso`
-- Size: `2080374784` bytes (about 1.94 GiB)
-- SHA-256: `282eb7bf4f92f94dc7cd725760df7e7c4be4c8b78d3a6566da7bc1f398c438ef`
-- Source commit: `9b1f54dc139529a974f19501f704b2a6d4b005e1`
-- Built at: `2026-12-03T18:06:14Z`
+- Size: `2260500480` bytes (about 2.10 GiB)
+- SHA-256: `d493f877a2d6db89e09294f949afa9a0526c129eba35a375b0fddf43a0878e28`
+- Source commit: `70306eb74374b815b60062bd498cd7a1ee9e4266`
+- Built at: `2026-12-05T14:59:19Z`
 - Architecture: `amd64` / `x86_64`
 - Build manifest: `out/ByLX-13-amd64.build-manifest.json`
+
+This candidate comes from a from-scratch build: a fresh builder image, a fresh source snapshot of the commit above, and a full `lb build` with no reused chroot.
 
 Automated validation completed:
 
@@ -20,9 +22,10 @@ Automated validation completed:
 - El Torito catalog contains both BIOS (`/isolinux/isolinux.bin`) and UEFI (`/boot/grub/efi.img`) boot images.
 - The ISO has an MBR/GPT/APM hybrid system area.
 - Strict SeaBIOS and OVMF TCG tests passed against the actual release ISO. Both reached the live login, passed component checks, and started an active XFCE X11 session.
-- Both firmware modes verified the ByLX wallpaper initialization marker and the executable `Install ByLX` desktop launcher.
+- The initramfs shipped in the ISO contains the ByLX Plymouth theme and selects it: `etc/plymouth/plymouthd.conf` carries `Theme=bylx`, so the boot splash does not fall back to the stock theme.
+- Both firmware modes verified the ByLX wallpaper initialization marker and the executable `Install ByLX` desktop launcher; the desktop screenshots show the 3840×2156 wallpaper applied.
 - Desktop screenshots and serial evidence are recorded in `out/smoke/bios/` and `out/smoke/uefi/`; the combined result is `out/smoke/smoke-report.json`.
-- Installed-package checks confirmed XLibre, XFCE, Fish, Calamares, and the NVIDIA 550 Backports driver; `xserver-xorg-core` is absent.
+- Installed-package checks confirmed XLibre, XFCE, Fish, Calamares, Plymouth, and the NVIDIA 550 Backports driver; `xserver-xorg-core` is absent.
 - The embedded filesystem contains the APFS and NVIDIA DKMS modules and no private DKMS key.
 - The default live login is `user` with password `live`.
 - `nvidia-persistenced` reports failure in QEMU because no NVIDIA GPU is present; physical NVIDIA hardware still requires validation.
