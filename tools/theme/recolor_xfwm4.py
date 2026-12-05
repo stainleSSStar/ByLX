@@ -22,9 +22,6 @@ SURFACE_INACTIVE = "#0A1024"
 SURFACE_PRELIGHT = "#18274F"
 EDGE = "#22D3EE"
 EDGE_INACTIVE = "#164E63"
-EDGE_PRELIGHT = "#A5F3FC"
-EDGE_BUTTON = "#1E3A5F"
-EDGE_BUTTON_INACTIVE = "#12203F"
 TEXT = "#E6F6FF"
 
 # Accent per window button, so the controls read as cyan / magenta / green.
@@ -84,19 +81,26 @@ def parse_kind(name):
     return "frame"
 
 
-def role_colors(kind, state):
+def role_colors(state):
+    """Base, edge and body colours for a bitmap.
+
+    Every button bitmap carries the window's top border in row 1 (the edge
+    colour appears nowhere else in those files), so buttons must use the same
+    edge colour as the frame for the window state. Otherwise the border line
+    breaks above the window controls.
+    """
     if state == "inactive":
         base, body = BASE_DARK, SURFACE_INACTIVE
-        edge = EDGE_BUTTON_INACTIVE if kind != "frame" else EDGE_INACTIVE
+        edge = EDGE_INACTIVE
     elif state == "prelight":
         base, body = BASE, SURFACE_PRELIGHT
-        edge = BUTTON_ACCENT.get(kind, EDGE_PRELIGHT) if kind != "frame" else EDGE_PRELIGHT
+        edge = EDGE
     elif state == "pressed":
         base, body = BASE_DARK, SURFACE_INACTIVE
-        edge = EDGE_INACTIVE
+        edge = EDGE
     else:
         base, body = BASE, SURFACE
-        edge = EDGE_BUTTON if kind != "frame" else EDGE
+        edge = EDGE
     return base, edge, body
 
 
@@ -123,7 +127,7 @@ def recolor(path, target):
 
     kind = parse_kind(path.stem)
     state = parse_state(path.stem)
-    base, edge, body = role_colors(kind, state)
+    base, edge, body = role_colors(state)
     accent = accent_for(kind, state)
 
     glyph_sources = [

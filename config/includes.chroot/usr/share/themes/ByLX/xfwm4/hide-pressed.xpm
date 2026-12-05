@@ -2,7 +2,7 @@
 static char * hide_pressed_xpm[] = {
 "20 24 4 1",
 " 	c #070B1A",
-".	c #164E63",
+".	c #22D3EE",
 "+	c #0A1024",
 "@	c #22D3EE",
 "                    ",

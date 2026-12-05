@@ -2,7 +2,7 @@
 static char * close_inactive_xpm[] = {
 "20 24 4 1",
 " 	c #070B1A",
-".	c #12203F",
+".	c #164E63",
 "+	c #0A1024",
 "@	c #894470",
 "                    ",

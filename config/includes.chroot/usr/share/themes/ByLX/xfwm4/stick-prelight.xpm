@@ -2,7 +2,7 @@
 static char * stick_prelight_xpm[] = {
 "20 24 9 1",
 " 	c #0B1026",
-".	c #86EFAC",
+".	c #22D3EE",
 "+	c #18274F",
 "@	c #86EFAC",
 "#	c #3E6D70",
