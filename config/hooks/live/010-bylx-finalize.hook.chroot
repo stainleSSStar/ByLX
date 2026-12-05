@@ -72,26 +72,15 @@ for package in fastfetch mc btop brave-origin; do
 done
 
 # brave-origin's postinst exits before its repository setup, so the installed
-# system needs its own entry. The keyring package provides the signing key.
+# system needs its own entry. live-build provides it: when the chroot stage
+# ends, config/archives/bylx-brave.list.binary replaces the build-time chroot
+# entry, and both variants are written to the same file, so apt never sees two
+# entries with different Signed-By values. Do not add a second entry here.
 BRAVE_KEYRING=/usr/share/keyrings/brave-browser-archive-keyring.gpg
 if [ ! -f "$BRAVE_KEYRING" ]; then
     echo "ByLX build error: Brave keyring is missing" >&2
     exit 1
 fi
-# Drop the build-time entry first: two entries for the same repository with
-# different Signed-By values make apt refuse to read the source list. There is
-# deliberately no config/archives/bylx-brave.list.binary, because live-build
-# re-adds that variant when the chroot stage finishes and would recreate the
-# conflict right before its final apt update.
-rm -f /etc/apt/sources.list.d/bylx-brave.list*
-cat > /etc/apt/sources.list.d/bylx-brave-origin.sources <<'EOF'
-Types: deb
-URIs: https://brave-browser-apt-release.s3.brave.com
-Suites: stable
-Components: main
-Architectures: amd64
-Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg
-EOF
 
 # Branding assets must be present before the boot theme is activated.
 for asset in \

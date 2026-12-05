@@ -52,6 +52,6 @@ Do not use a partition such as `/dev/diskNs1` as the destination.
 - **NVIDIA:** the proprietary driver is included, but compatibility depends on the GPU generation, kernel, and vendor firmware.
 - **APFS:** APFS support is experimental when enabled; do not rely on it for important data.
 - **XLibre:** XLibre comes from a third-party APT repository, so its availability and regressions are outside Debian's and ByLX's direct control.
-- **Brave Origin:** the browser and its updates come from Brave's APT repository, not from Debian. `brave-origin` installs `/usr/bin/brave-origin-stable`; the installed system keeps its own source entry at `/etc/apt/sources.list.d/bylx-brave-origin.sources` because the package's `postinst` never adds one.
+- **Brave Origin:** the browser and its updates come from Brave's APT repository, not from Debian. `brave-origin` installs `/usr/bin/brave-origin-stable`; the installed system keeps its own source entry at `/etc/apt/sources.list.d/bylx-brave.list`, installed by live-build from `config/archives/bylx-brave.list.binary`, because the package's `postinst` never adds one.
 
 ByLX is an independent project and is not affiliated with the Debian, XFCE, XLibre, or NVIDIA projects.

@@ -316,7 +316,7 @@ test -f /usr/share/bylx/fastfetch/config.jsonc && echo FASTFETCH_CONFIG_PRESENT 
 test -f /usr/share/bylx/bylx-logo.txt && echo FASTFETCH_LOGO_PRESENT || echo FASTFETCH_LOGO_MISSING
 if fastfetch --config /usr/share/bylx/fastfetch/config.jsonc >/dev/null 2>&1; then echo FASTFETCH_RUN_OK; else echo FASTFETCH_RUN_FAILED; fi
 test -f /usr/share/applications/brave-origin.desktop && echo BRAVE_DESKTOP_PRESENT || echo BRAVE_DESKTOP_MISSING
-test -f /etc/apt/sources.list.d/bylx-brave-origin.sources && echo BRAVE_SOURCE_PRESENT || echo BRAVE_SOURCE_MISSING
+test -f /etc/apt/sources.list.d/bylx-brave.list && echo BRAVE_SOURCE_PRESENT || echo BRAVE_SOURCE_MISSING
 test -f /usr/share/keyrings/brave-browser-archive-keyring.gpg && echo BRAVE_KEYRING_PRESENT || echo BRAVE_KEYRING_MISSING
 if sudo -n apt-get update --print-uris >/dev/null 2>&1; then echo APT_SOURCES_OK; else echo APT_SOURCES_BROKEN; fi
 if dpkg-query -W -f='${Status}' brave-browser 2>/dev/null | grep -q 'install ok installed'; then echo BRAVE_STANDARD_INSTALLED; else echo BRAVE_STANDARD_ABSENT; fi
