@@ -30,7 +30,7 @@ This changes only the running live or installed system; it does not modify the I
 1. Replace `assets/wallpaper/bylx-default.jpg` with the new image.
 2. Copy it to `config/includes.chroot/usr/share/backgrounds/bylx/byLX-wallpaper.jpg` with mode `0644`.
 3. Keep the XFCE, LightDM, and Calamares references pointed at that canonical path.
-4. Rebuild with `scripts/build.sh` and test both the live session and installed system.
+4. Rebuild with `./scripts/build-docker.sh` and test both the live session and installed system. `scripts/build.sh` runs only as root inside the builder container, so it is not a host entrypoint.
 
 There is no render script: the wallpaper is a committed asset. Do not rely on a file in the live user's home directory, because Calamares installations need the wallpaper under `/usr/share/backgrounds/bylx/`.
 

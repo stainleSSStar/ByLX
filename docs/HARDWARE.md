@@ -27,6 +27,11 @@ Automated validation completed:
 - The default live login is `user` with password `live`.
 - `nvidia-persistenced` reports failure in QEMU because no NVIDIA GPU is present; physical NVIDIA hardware still requires validation.
 
+## Known limitations
+
+- **NVIDIA with Secure Boot enabled:** the NVIDIA DKMS modules are built and signed during the build with a locally generated MOK (`/var/lib/dkms/mok.key`). The private key is deliberately not shipped, and a live ISO cannot enrol a MOK into the firmware. With Secure Boot on, the kernel refuses to load `nvidia-current.ko`, so the system falls back to XLibre modesetting without the proprietary driver and `nvidia-smi` is unavailable. Disable Secure Boot when testing the NVIDIA driver.
+- QEMU validation cannot cover GPU, Wi-Fi, audio, suspend, or peripheral behaviour; those items stay **Not tested** until they are run on hardware.
+
 ## Before testing
 
 - [ ] Back up important data from the test machine.

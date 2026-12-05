@@ -11,7 +11,7 @@ ByLX builds a Debian 13 (Trixie) amd64 hybrid ISO with BIOS and UEFI boot suppor
 
 Branding assets are committed files, not build outputs: the wallpaper, the logos, the Plymouth theme, the mc skin, and the btop theme are copied into the image by live-build from `config/includes.chroot/`. There is no branding render step.
 
-`Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `scripts/build.sh` performs the ISO build.
+`Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `./scripts/build-docker.sh` is the host entrypoint: it builds the toolchain image, starts the container and copies artifacts back. `scripts/build.sh` performs the ISO build inside that container and refuses to run outside it.
 
 ## Docker on Linux
 
@@ -36,7 +36,7 @@ docker context use colima-bylx-amd64
 
 `scripts/build-docker.sh` detects the Docker daemon architecture and selects `Dockerfile.amd64` automatically when the daemon is x86_64. The build compiles NVIDIA DKMS inside the amd64 chroot and copies only `out/` back to the host. `BYLX_FORCE_PLATFORM=linux/amd64` remains available as an explicit override.
 
-The arm64/Rosetta two-stage path is still present for experimentation, but the x86_64 Colima VM is the supported and tested macOS workflow.
+The arm64/Rosetta two-stage path is still present for experimentation, but the x86_64 Colima VM is the supported and tested macOS workflow. `scripts/prepare-rosetta-builder.sh` belongs to that experimental path and is not invoked by the supported workflow; it only runs when `BYLX_ROSETTA_CHROOT=1` is set explicitly.
 
 ## Output
 
@@ -78,7 +78,7 @@ This deletes the `bylx-amd64` VM, Docker images, containers, and build caches. I
 
 ## Common issues
 
-- **Loop-device or mount errors:** use the `--privileged` container invocation shown above.
+- **Loop-device or mount errors:** the build container must run privileged; `scripts/build-docker.sh` passes `--privileged` when it creates the container.
 - **Apple Silicon emulation errors:** use the x86_64 Colima VM documented above. Rosetta chroot execution is not reliable for this build.
 - **Out of space:** increase the Colima VM disk allocation; live-build needs substantial space for chroot, package cache, and ISO state.
 - **APT or XLibre failures:** check network access and the status of the third-party XLibre repository before rebuilding.
