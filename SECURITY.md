@@ -17,6 +17,7 @@ Include:
 ## Build trust boundaries
 
 - The Docker builder pins the Debian base image by digest.
-- Debian and XLibre APT repositories are signature-verified.
-- The XLibre repository signing key is pinned in `scripts/test-container.sh`.
+- Debian, XLibre, and Brave APT repositories are signature-verified.
+- The XLibre and Brave repository signing keys are pinned in `scripts/test-container.sh` and shipped from `config/archives/`.
+- The standard `brave-browser*` packages are pinned to priority `-1`, so only `brave-origin` can be installed.
 - Generated ISOs, caches, logs, and local credentials must not be committed.

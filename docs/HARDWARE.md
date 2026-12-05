@@ -59,8 +59,11 @@ cat /etc/os-release
 - [ ] NVIDIA systems load the proprietary driver and report the expected GPU with `nvidia-smi`.
 - [ ] External displays, hotplug, and display rotation work where supported.
 - [ ] Suspend/resume restores display, networking, and audio.
-- [ ] Cyan, navy, and magenta branding appears consistently.
-- [ ] The canonical wallpaper is visible at `/usr/share/backgrounds/bylx/byLX-wallpaper.png`.
+- [ ] Cyan, magenta, and green branding appears consistently.
+- [ ] The canonical wallpaper is visible at `/usr/share/backgrounds/bylx/byLX-wallpaper.jpg`.
+- [ ] The terminal is semi-transparent over the wallpaper and the ByLX colour scheme is active.
+- [ ] The ByLX Plymouth animation with its progress bar appears during boot.
+- [ ] `fastfetch`, `mc` (ByLX skin), `btop` (ByLX theme), and `brave-origin-stable` start.
 
 ## Networking and audio
 

@@ -2,6 +2,7 @@
 set -eu
 
 chmod 0755 /usr/local/libexec/bylx-set-wallpaper
+chmod 0755 /usr/local/libexec/bylx-user-setup
 rm -f /usr/local/bin/py3compile
 
 ln -sf ../usr/lib/os-release /etc/os-release
@@ -59,6 +60,57 @@ rm -f /var/lib/dkms/mok.key
 if find /var/lib/dkms -maxdepth 1 -type f -name '*.key' | grep -q .; then
     echo "ByLX build error: private DKMS key remains in the chroot" >&2
     find /var/lib/dkms -maxdepth 1 -type f -name '*.key' >&2
+    exit 1
+fi
+
+# Terminal tools and Brave Origin must be present in the image.
+for package in fastfetch mc btop brave-origin; do
+    if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
+        echo "ByLX build error: $package is not installed" >&2
+        exit 1
+    fi
+done
+
+# brave-origin's postinst exits before its repository setup, so the installed
+# system needs its own entry. The keyring package provides the signing key.
+BRAVE_KEYRING=/usr/share/keyrings/brave-browser-archive-keyring.gpg
+if [ ! -f "$BRAVE_KEYRING" ]; then
+    echo "ByLX build error: Brave keyring is missing" >&2
+    exit 1
+fi
+cat > /etc/apt/sources.list.d/bylx-brave-origin.sources <<'EOF'
+Types: deb
+URIs: https://brave-browser-apt-release.s3.brave.com
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+EOF
+
+# Branding assets must be present before the boot theme is activated.
+for asset in \
+    /usr/share/backgrounds/bylx/byLX-wallpaper.jpg \
+    /usr/share/plymouth/themes/bylx/logo.png \
+    /usr/share/plymouth/themes/bylx/bylx.script \
+    /usr/share/mc/skins/bylx.ini \
+    /etc/mc/mc.ini \
+    /usr/share/btop/themes/bylx.theme \
+    /usr/share/bylx/fastfetch/config.jsonc \
+    /usr/share/bylx/bylx-logo.txt
+do
+    if [ ! -s "$asset" ]; then
+        echo "ByLX build error: missing branding asset $asset" >&2
+        exit 1
+    fi
+done
+
+# Activate the ByLX boot animation and rebuild the initramfs with it.
+if ! plymouth-set-default-theme -R bylx; then
+    echo "ByLX build error: could not activate the ByLX Plymouth theme" >&2
+    exit 1
+fi
+if [ "$(readlink -f /usr/share/plymouth/themes/default.plymouth)" != "/usr/share/plymouth/themes/bylx/bylx.plymouth" ]; then
+    echo "ByLX build error: the ByLX Plymouth theme is not the default" >&2
     exit 1
 fi
 

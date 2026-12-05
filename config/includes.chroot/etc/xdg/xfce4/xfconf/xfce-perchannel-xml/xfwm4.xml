@@ -4,5 +4,7 @@
     <property name="theme" type="string" value="Greybird-dark"/>
     <property name="title_font" type="string" value="Sans Bold 10"/>
     <property name="button_layout" type="string" value="O|SHMC"/>
+    <!-- Required for the transparent ByLX terminal (ARGB backgrounds). -->
+    <property name="use_compositing" type="bool" value="true"/>
   </property>
 </channel>

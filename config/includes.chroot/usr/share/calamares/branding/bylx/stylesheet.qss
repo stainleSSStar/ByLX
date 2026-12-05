@@ -21,6 +21,7 @@ QPushButton {
 
 QPushButton:hover {
     background-color: #164E63;
+    border-color: #4ADE80;
 }
 
 QPushButton:pressed {
@@ -28,9 +29,45 @@ QPushButton:pressed {
     color: #06101F;
 }
 
+QPushButton:disabled {
+    background-color: #0B1026;
+    color: #64748B;
+    border-color: #1E293B;
+}
+
 QLineEdit, QComboBox, QSpinBox {
     background-color: #111834;
     color: #E6F6FF;
+    border: 1px solid #1E293B;
+    border-radius: 4px;
+    padding: 4px 8px;
     selection-background-color: #22D3EE;
     selection-color: #06101F;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
+    border-color: #4ADE80;
+}
+
+QProgressBar {
+    background-color: #111834;
+    border: 1px solid #1E293B;
+    border-radius: 4px;
+    text-align: center;
+    color: #E6F6FF;
+}
+
+QProgressBar::chunk {
+    background-color: #22D3EE;
+    border-radius: 3px;
+}
+
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    background-color: #4ADE80;
+    border: 1px solid #4ADE80;
+}
+
+QListView::item:selected, QTreeView::item:selected {
+    background-color: #164E63;
+    color: #E6F6FF;
 }

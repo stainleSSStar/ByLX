@@ -13,7 +13,7 @@ DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR
 export XDG_RUNTIME_DIR DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 
 MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/bylx-wallpaper-initialized"
-WALLPAPER=/usr/share/backgrounds/bylx/byLX-wallpaper.png
+WALLPAPER=/usr/share/backgrounds/bylx/byLX-wallpaper.jpg
 
 if [ -e "$MARKER" ]; then
     exit 0

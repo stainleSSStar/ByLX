@@ -2,7 +2,7 @@
 
 ByLX is an **amd64-only Debian 13 (Trixie) XFCE live and installable ISO**. It boots on BIOS and UEFI systems, uses XLibre for X11, and includes Calamares for installation.
 
-The desktop combines Debian's broad firmware and open-driver support with NVIDIA proprietary driver packages. Fish is the default shell, and the visual identity uses cyan, navy, and magenta accents.
+The desktop combines Debian's broad firmware and open-driver support with NVIDIA proprietary driver packages. Fish is the default shell, and the visual identity uses cyan, magenta, and green accents on navy.
 
 ## Project links
 
@@ -19,8 +19,12 @@ The desktop combines Debian's broad firmware and open-driver support with NVIDIA
 - BIOS and UEFI boot support in one hybrid ISO
 - Debian non-free firmware and kernel-compatible NVIDIA driver packages from Trixie Backports
 - Calamares installer
-- Cyan, navy, and magenta branding
-- Canonical wallpaper: `/usr/share/backgrounds/bylx/byLX-wallpaper.png`
+- ByLX Plymouth boot animation with a real boot-progress bar
+- Semi-transparent XFCE terminal on Fish with the ByLX palette
+- fastfetch with the ByLX logo, Midnight Commander with the ByLX skin, and btop with the ByLX theme
+- Brave Origin from Brave's own APT repository; the standard Brave packages are pinned away
+- Cyan, magenta, and green branding on navy
+- Canonical wallpaper: `/usr/share/backgrounds/bylx/byLX-wallpaper.jpg`
 
 ## Build
 
@@ -48,5 +52,6 @@ Do not use a partition such as `/dev/diskNs1` as the destination.
 - **NVIDIA:** the proprietary driver is included, but compatibility depends on the GPU generation, kernel, and vendor firmware.
 - **APFS:** APFS support is experimental when enabled; do not rely on it for important data.
 - **XLibre:** XLibre comes from a third-party APT repository, so its availability and regressions are outside Debian's and ByLX's direct control.
+- **Brave Origin:** the browser and its updates come from Brave's APT repository, not from Debian. `brave-origin` installs `/usr/bin/brave-origin-stable`; the installed system keeps its own source entry at `/etc/apt/sources.list.d/bylx-brave-origin.sources` because the package's `postinst` never adds one.
 
 ByLX is an independent project and is not affiliated with the Debian, XFCE, XLibre, or NVIDIA projects.

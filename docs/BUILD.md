@@ -9,6 +9,8 @@ ByLX builds a Debian 13 (Trixie) amd64 hybrid ISO with BIOS and UEFI boot suppor
 - At least 6 CPUs, 12 GB RAM, and 200 GB free disk space for the Colima VM
 - A trusted checkout of the ByLX source
 
+Branding assets are committed files, not build outputs: the wallpaper, the logos, the Plymouth theme, the mc skin, and the btop theme are copied into the image by live-build from `config/includes.chroot/`. There is no branding render step.
+
 `Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `scripts/build.sh` performs the ISO build.
 
 ## Docker on Linux
@@ -61,7 +63,7 @@ Run the strict BIOS and UEFI smoke test against the actual release ISO:
 ./scripts/smoke-test.sh out/ByLX-13-amd64.iso
 ```
 
-The test verifies hybrid boot metadata, serial login, package/component state, the active XFCE X11 session, the ByLX wallpaper, the `Install ByLX` launcher, and non-blank desktop screenshots. Evidence is written to `out/smoke/`.
+The test verifies hybrid boot metadata, serial login, package/component state, the active XFCE X11 session, the ByLX wallpaper, the `Install ByLX` launcher, and non-blank desktop screenshots. It also checks the terminal tools (`fastfetch`, `mc`, `btop`, `brave-origin`), the Brave Origin APT source and keyring, the ByLX Plymouth theme inside the initramfs, and the transparent terminal settings of the live session. Evidence is written to `out/smoke/`.
 
 ## Cleaning up Colima
 

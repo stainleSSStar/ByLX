@@ -14,7 +14,7 @@ jobs:
       - name: Install validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck fish libxml2-utils desktop-file-utils
+          sudo apt-get install -y shellcheck fish libxml2-utils desktop-file-utils file
 
       - name: Shell and Python syntax
         run: |
@@ -22,10 +22,12 @@ jobs:
           sh -n scripts/build.sh scripts/build-docker.sh scripts/build-nvidia-module.sh scripts/prepare-rosetta-builder.sh scripts/preflight.sh scripts/publish-source.sh
           sh -n config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot
           sh -n config/includes.chroot/usr/local/libexec/bylx-set-wallpaper \
+            config/includes.chroot/usr/local/libexec/bylx-user-setup \
             config/includes.chroot/usr/bin/add-calamares-desktop-icon
           bash -n scripts/test-container.sh scripts/smoke-test.sh
           shellcheck scripts/*.sh config/hooks/normal/*.hook.chroot config/hooks/live/*.hook.chroot \
             config/includes.chroot/usr/local/libexec/bylx-set-wallpaper \
+            config/includes.chroot/usr/local/libexec/bylx-user-setup \
             config/includes.chroot/usr/bin/add-calamares-desktop-icon \
             config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final \
             config/includes.chroot/usr/share/calamares/helpers/calamares-sources-media
@@ -38,6 +40,31 @@ jobs:
           xmllint --noout config/includes.chroot/usr/share/icons/hicolor/scalable/apps/*.svg
           desktop-file-validate config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
           desktop-file-validate config/includes.chroot/etc/xdg/autostart/bylx-wallpaper.desktop
+          desktop-file-validate config/includes.chroot/etc/xdg/autostart/bylx-user-setup.desktop
+
+      - name: Branding and theme assets
+        run: |
+          test -s config/includes.chroot/usr/share/backgrounds/bylx/byLX-wallpaper.jpg
+          test -s assets/wallpaper/bylx-default.jpg
+          cmp assets/wallpaper/bylx-default.jpg config/includes.chroot/usr/share/backgrounds/bylx/byLX-wallpaper.jpg
+          test -s config/includes.chroot/usr/share/plymouth/themes/bylx/logo.png
+          test -s config/includes.chroot/usr/share/plymouth/themes/bylx/bylx.script
+          test -s config/includes.chroot/usr/share/mc/skins/bylx.ini
+          test -s config/includes.chroot/etc/mc/mc.ini
+          test -s config/includes.chroot/usr/share/btop/themes/bylx.theme
+          test -s config/includes.chroot/usr/share/bylx/fastfetch/config.jsonc
+          test -s config/includes.chroot/usr/share/bylx/bylx-logo.txt
+          file config/includes.chroot/usr/share/backgrounds/bylx/byLX-wallpaper.jpg | grep -Eq '[0-9]{3,}x[0-9]{3,}'
+          file config/includes.chroot/usr/share/plymouth/themes/bylx/logo.png | grep -q 'RGBA'
+          grep -q 'SetBootProgressFunction' config/includes.chroot/usr/share/plymouth/themes/bylx/bylx.script
+          grep -q 'Image("logo.png")' config/includes.chroot/usr/share/plymouth/themes/bylx/bylx.script
+          grep -q '^skin=bylx$' config/includes.chroot/etc/mc/mc.ini
+          grep -q '256colors = true' config/includes.chroot/usr/share/mc/skins/bylx.ini
+          grep -q 'theme\[main_fg\]' config/includes.chroot/usr/share/btop/themes/bylx.theme
+          grep -q 'byLX-wallpaper.jpg' config/includes.chroot/usr/local/libexec/bylx-set-wallpaper
+          grep -q 'byLX-wallpaper.jpg' config/includes.chroot/etc/lightdm/lightdm-gtk-greeter.conf
+          grep -q 'byLX-wallpaper.jpg' config/includes.chroot/usr/share/calamares/branding/bylx/branding.desc
+          ! grep -rq 'byLX-wallpaper.png' config/includes.chroot README.md docs
 
       - name: Build amd64 toolchain image
         run: docker build --platform linux/amd64 -f Dockerfile.amd64 -t bylx-builder:ci .

@@ -21,8 +21,8 @@ navigation: widget
 images:
     productLogo: "bylx-logo.png"
     productIcon: "bylx-logo.png"
-    productWelcome: "welcome.png"
-    productWallpaper: "/usr/share/backgrounds/bylx/byLX-wallpaper.png"
+    productWelcome: "/usr/share/backgrounds/bylx/byLX-wallpaper.jpg"
+    productWallpaper: "/usr/share/backgrounds/bylx/byLX-wallpaper.jpg"
 
 slideshow: "show.qml"
 

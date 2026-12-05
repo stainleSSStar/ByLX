@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ByLX
+Description=ByLX boot animation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bylx
+ScriptFile=/usr/share/plymouth/themes/bylx/bylx.script

@@ -5,6 +5,7 @@
 @define-color theme_selected_fg_color #06101F;
 @define-color accent_bg_color #F472B6;
 @define-color accent_color #F472B6;
+@define-color success_color #4ADE80;
 
 .xfce4-panel.background {
     background-color: #0B1026;
@@ -17,12 +18,17 @@
     color: #06101F;
 }
 
+.xfce4-panel.background button:hover {
+    background-color: #164E63;
+    color: #E6F6FF;
+}
+
 #XfceNotifyWindow {
     background-color: #111834;
     color: #E6F6FF;
 }
 
 #XfceNotifyWindow button:hover {
-    background-color: #F472B6;
+    background-color: #4ADE80;
     color: #06101F;
 }

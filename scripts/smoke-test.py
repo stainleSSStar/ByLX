@@ -239,6 +239,32 @@ printf '%s\n' '---XORG-LOG---'
 sudo -n tail -n 200 /var/log/Xorg.0.log 2>/dev/null || true
 printf '%s\n' '---LIGHTDM-LOGS---'
 sudo -n find /var/log/lightdm -maxdepth 1 -type f -print -exec tail -n 120 {} \; 2>/dev/null || true
+printf '%s\n' '---BYLX-TOOLS---'
+dpkg-query -W -f='${Package} ${Status} ${Version}\n' fastfetch mc btop brave-origin plymouth
+command -v fastfetch mc btop brave-origin-stable
+test -f /usr/share/mc/skins/bylx.ini && echo MC_SKIN_PRESENT || echo MC_SKIN_MISSING
+test -f /etc/mc/mc.ini && echo MC_INI_PRESENT || echo MC_INI_MISSING
+test -f /usr/share/btop/themes/bylx.theme && echo BTOP_THEME_PRESENT || echo BTOP_THEME_MISSING
+test -f /usr/share/bylx/fastfetch/config.jsonc && echo FASTFETCH_CONFIG_PRESENT || echo FASTFETCH_CONFIG_MISSING
+test -f /usr/share/bylx/bylx-logo.txt && echo FASTFETCH_LOGO_PRESENT || echo FASTFETCH_LOGO_MISSING
+if fastfetch --config /usr/share/bylx/fastfetch/config.jsonc >/dev/null 2>&1; then echo FASTFETCH_RUN_OK; else echo FASTFETCH_RUN_FAILED; fi
+test -f /usr/share/applications/brave-origin.desktop && echo BRAVE_DESKTOP_PRESENT || echo BRAVE_DESKTOP_MISSING
+test -f /etc/apt/sources.list.d/bylx-brave-origin.sources && echo BRAVE_SOURCE_PRESENT || echo BRAVE_SOURCE_MISSING
+test -f /usr/share/keyrings/brave-browser-archive-keyring.gpg && echo BRAVE_KEYRING_PRESENT || echo BRAVE_KEYRING_MISSING
+if dpkg-query -W -f='${Status}' brave-browser 2>/dev/null | grep -q 'install ok installed'; then echo BRAVE_STANDARD_INSTALLED; else echo BRAVE_STANDARD_ABSENT; fi
+printf '%s\n' '---PLYMOUTH---'
+plymouth-set-default-theme || true
+readlink -f /usr/share/plymouth/themes/default.plymouth || true
+test -f /usr/share/plymouth/themes/bylx/logo.png && echo PLYMOUTH_LOGO_PRESENT || echo PLYMOUTH_LOGO_MISSING
+if command -v lsinitrd >/dev/null 2>&1; then
+    if lsinitrd /boot/initrd.img-* 2>/dev/null | grep -q 'plymouth/themes/bylx/bylx.script'; then
+        echo PLYMOUTH_INITRD_OK
+    else
+        echo PLYMOUTH_INITRD_MISSING
+    fi
+else
+    echo PLYMOUTH_INITRD_SKIPPED
+fi
 echo __BYLX_SCRIPT_END__
 '''
 
@@ -268,6 +294,12 @@ fi
 if [ "$ready" -eq 1 ]; then
     echo __BYLX_XFCE_READY__
     printf '%s\n' "$props"
+    term_mode=$(xfconf-query -c xfce4-terminal -p /background-mode 2>/dev/null || echo missing)
+    term_alpha=$(xfconf-query -c xfce4-terminal -p /background-darkness 2>/dev/null || echo missing)
+    compositing=$(xfconf-query -c xfwm4 -p /general/use_compositing 2>/dev/null || echo missing)
+    printf 'TERMINAL_BACKGROUND_MODE=%s\n' "$term_mode"
+    printf 'TERMINAL_BACKGROUND_DARKNESS=%s\n' "$term_alpha"
+    printf 'XFWM4_USE_COMPOSITING=%s\n' "$compositing"
     marker="${XDG_CONFIG_HOME:-$HOME/.config}/bylx-wallpaper-initialized"
     if [ -f "$marker" ]; then
         echo __BYLX_WALLPAPER_READY__
@@ -316,6 +348,27 @@ def assert_check_output(output):
         "user-session=xfce",
         "CALAMARES_QML_IMPORT_OK",
         'PRETTY_NAME="ByLX 13"',
+        "fastfetch install ok installed ",
+        "mc install ok installed ",
+        "btop install ok installed ",
+        "brave-origin install ok installed ",
+        "/usr/bin/fastfetch",
+        "/usr/bin/mc",
+        "/usr/bin/btop",
+        "/usr/bin/brave-origin-stable",
+        "MC_SKIN_PRESENT",
+        "MC_INI_PRESENT",
+        "BTOP_THEME_PRESENT",
+        "FASTFETCH_CONFIG_PRESENT",
+        "FASTFETCH_LOGO_PRESENT",
+        "FASTFETCH_RUN_OK",
+        "BRAVE_DESKTOP_PRESENT",
+        "BRAVE_SOURCE_PRESENT",
+        "BRAVE_KEYRING_PRESENT",
+        "BRAVE_STANDARD_ABSENT",
+        "PLYMOUTH_LOGO_PRESENT",
+        "PLYMOUTH_INITRD_OK",
+        "/usr/share/plymouth/themes/bylx/bylx.plymouth",
     ]
     missing = [item for item in required if item not in output]
     if missing:
@@ -331,6 +384,22 @@ def assert_check_output(output):
     wayland = output.split("---WAYLAND_SESSIONS---", 1)[1].split("XSERVER_XORG_CORE_", 1)[0]
     if any(line.strip() for line in wayland.splitlines()):
         raise RuntimeError("Unexpected Wayland session remains")
+
+
+def assert_terminal_transparency(state):
+    """The ByLX terminal must be transparent with compositing enabled."""
+    for expected in ("TERMINAL_BACKGROUND_MODE=2", "XFWM4_USE_COMPOSITING=true"):
+        if expected not in state:
+            raise RuntimeError(f"XFCE session is missing {expected}")
+    match = re.search(r"TERMINAL_BACKGROUND_DARKNESS=(\S+)", state)
+    if not match:
+        raise RuntimeError("XFCE session did not report the terminal background alpha")
+    try:
+        alpha = float(match.group(1))
+    except ValueError:
+        raise RuntimeError(f"Terminal background alpha is not a number: {match.group(1)}")
+    if not 0.0 < alpha < 1.0:
+        raise RuntimeError(f"Terminal background alpha is not transparent: {alpha}")
 
 
 def capture(qmp, path):
@@ -470,6 +539,7 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
                     for expected in ("Type=x11", "Desktop=xfce", "State=active"):
                         if expected not in state:
                             raise RuntimeError(f"XFCE session is missing {expected}")
+                    assert_terminal_transparency(state)
                     xfce_seen = 1
                     if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
                         xfce_ready = 1
@@ -494,6 +564,7 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
                         for expected in ("Type=x11", "Desktop=xfce", "State=active"):
                             if expected not in state:
                                 raise RuntimeError(f"XFCE session is missing {expected}")
+                        assert_terminal_transparency(state)
                         if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
                             xfce_ready = 1
                             break

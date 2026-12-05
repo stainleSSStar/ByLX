@@ -1,0 +1,250 @@
+# ByLX boot animation.
+# Palette: cyan 0.133/0.827/0.933, magenta 0.957/0.447/0.714, green 0.290/0.871/0.502
+#
+# The bar follows the real boot progress reported by Plymouth. Until progress
+# arrives the bar runs an indeterminate chase, so the screen is never static.
+# Assignments inside functions must use "global." - a bare name would create a
+# function-local variable and freeze the animation.
+
+Window.SetBackgroundTopColor(0.043, 0.063, 0.149);
+Window.SetBackgroundBottomColor(0.024, 0.063, 0.122);
+
+CYAN_R = 0.133;
+CYAN_G = 0.827;
+CYAN_B = 0.933;
+MAG_R = 0.957;
+MAG_G = 0.447;
+MAG_B = 0.714;
+GRN_R = 0.290;
+GRN_G = 0.871;
+GRN_B = 0.502;
+
+frame = 0;
+progress = 0;
+dialog_visible = 0;
+bar_n = 60;
+
+x0 = Window.GetX();
+y0 = Window.GetY();
+w = Window.GetWidth();
+h = Window.GetHeight();
+
+# Guard against a window that is not sized yet.
+if (w < 320)
+  {
+    w = 1920;
+  }
+if (h < 240)
+  {
+    h = 1080;
+  }
+
+# Logo: scaled to a fifth of the screen height, centred above the middle.
+logo.source = Image("logo.png");
+logo_h = Math.Int(h * 0.20);
+logo_w = Math.Int(logo.source.GetWidth() * logo_h / logo.source.GetHeight());
+logo.image = logo.source.Scale(logo_w, logo_h);
+logo.sprite = Sprite(logo.image);
+logo.x = x0 + Math.Int(w / 2) - Math.Int(logo_w / 2);
+logo.y = y0 + Math.Int(h * 0.22);
+logo.sprite.SetPosition(logo.x, logo.y, 0);
+logo.sprite.SetOpacity(0);
+
+tagline.image = Image.Text("Debian 13  |  XFCE  |  XLibre", CYAN_R, CYAN_G, CYAN_B);
+tagline.sprite = Sprite(tagline.image);
+tagline.x = x0 + Math.Int(w / 2) - Math.Int(tagline.image.GetWidth() / 2);
+tagline.y = logo.y + logo_h + Math.Int(h * 0.035);
+tagline.sprite.SetPosition(tagline.x, tagline.y, 0);
+tagline.sprite.SetOpacity(0);
+
+# Progress bar: 60 segments coloured cyan -> magenta -> green.
+bar_h = Math.Int(h * 0.012);
+if (bar_h < 4)
+  {
+    bar_h = 4;
+  }
+seg_w = Math.Int(w * 0.44 / bar_n);
+if (seg_w < 2)
+  {
+    seg_w = 2;
+  }
+bar_w = seg_w * bar_n;
+bar.x = x0 + Math.Int(w / 2) - Math.Int(bar_w / 2);
+bar.y = tagline.y + tagline.image.GetHeight() + Math.Int(h * 0.04);
+
+for (i = 0; i < bar_n; i++)
+  {
+    mix = i / (bar_n - 1);
+    if (mix < 0.5)
+      {
+        step = mix * 2;
+        red = CYAN_R + (MAG_R - CYAN_R) * step;
+        green = CYAN_G + (MAG_G - CYAN_G) * step;
+        blue = CYAN_B + (MAG_B - CYAN_B) * step;
+      }
+    else
+      {
+        step = (mix - 0.5) * 2;
+        red = MAG_R + (GRN_R - MAG_R) * step;
+        green = MAG_G + (GRN_G - MAG_G) * step;
+        blue = MAG_B + (GRN_B - MAG_B) * step;
+      }
+    bar.seg[i].image = Image.Text("█", red, green, blue);
+    bar.seg[i].image = bar.seg[i].image.Scale(seg_w, bar_h);
+    bar.seg[i].sprite = Sprite(bar.seg[i].image);
+    bar.seg[i].sprite.SetPosition(bar.x + i * seg_w, bar.y, 1);
+    bar.seg[i].sprite.SetOpacity(0);
+  }
+
+text_y = bar.y + bar_h + Math.Int(h * 0.045);
+
+message.image = Image.Text(" ", 0.565, 0.639, 0.722);
+message.sprite = Sprite(message.image);
+message.sprite.SetOpacity(0);
+
+prompt_text.image = Image.Text(" ", 0.902, 0.965, 1.0);
+prompt_text.sprite = Sprite(prompt_text.image);
+prompt_text.sprite.SetOpacity(0);
+
+bullets.image = Image.Text(" ", CYAN_R, CYAN_G, CYAN_B);
+bullets.sprite = Sprite(bullets.image);
+bullets.sprite.SetOpacity(0);
+
+fun refresh_callback ()
+  {
+    global.frame = global.frame + 1;
+    t = global.frame / 50;
+
+    # Logo fades in, then breathes slowly.
+    fade = t / 1.0;
+    if (fade > 1)
+      {
+        fade = 1;
+      }
+    pulse = 0.88 + 0.12 * Math.Cos(t * 2.2);
+    logo.sprite.SetOpacity(fade * pulse);
+
+    # Tagline and bar appear shortly after the logo.
+    late = (t - 0.5) / 0.7;
+    if (late < 0)
+      {
+        late = 0;
+      }
+    if (late > 1)
+      {
+        late = 1;
+      }
+    tagline.sprite.SetOpacity(late);
+
+    filled = Math.Int(global.progress * bar_n);
+    if (filled > bar_n)
+      {
+        filled = bar_n;
+      }
+    head = t * 26;
+    head = head - Math.Int(head / bar_n) * bar_n;
+
+    for (i = 0; i < bar_n; i++)
+      {
+        if (global.progress < 0.02)
+          {
+            # No progress reported yet: sweep a short highlight around the bar.
+            distance = i - head;
+            if (distance < 0)
+              {
+                distance = distance + bar_n;
+              }
+            if (distance < 8)
+              {
+                opacity = 0.16 + 0.84 * (1 - distance / 8);
+              }
+            else
+              {
+                opacity = 0.16;
+              }
+          }
+        else
+          {
+            if (i < filled)
+              {
+                opacity = 0.84 + 0.16 * Math.Cos(t * 4 - i * 0.3);
+                if (i >= filled - 3)
+                  {
+                    opacity = 1;
+                  }
+              }
+            else
+              {
+                opacity = 0.16;
+              }
+          }
+        bar.seg[i].sprite.SetOpacity(opacity * late);
+      }
+
+    # Boot messages and the passphrase dialog share the area under the bar.
+    message.sprite.SetX(x0 + Math.Int(w / 2) - Math.Int(message.image.GetWidth() / 2));
+    message.sprite.SetY(text_y);
+
+    prompt_text.sprite.SetX(x0 + Math.Int(w / 2) - Math.Int(prompt_text.image.GetWidth() / 2));
+    prompt_text.sprite.SetY(text_y);
+    prompt_text.sprite.SetOpacity(global.dialog_visible);
+
+    bullets.sprite.SetX(x0 + Math.Int(w / 2) - Math.Int(bullets.image.GetWidth() / 2));
+    bullets.sprite.SetY(text_y + prompt_text.image.GetHeight() + 10);
+    bullets.sprite.SetOpacity(global.dialog_visible);
+  }
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback (duration, reported)
+  {
+    global.progress = Math.Clamp(reported, 0, 1);
+  }
+
+Plymouth.SetBootProgressFunction(progress_callback);
+
+fun display_message_callback (text)
+  {
+    if (text != NULL)
+      {
+        global.message.image = Image.Text(text, 0.565, 0.639, 0.722);
+        message.sprite.SetImage(global.message.image);
+        message.sprite.SetOpacity(1);
+      }
+  }
+
+Plymouth.SetDisplayMessageFunction(display_message_callback);
+
+fun hide_message_callback (text)
+  {
+    message.sprite.SetOpacity(0);
+  }
+
+Plymouth.SetHideMessageFunction(hide_message_callback);
+
+fun display_password_callback (prompt, bullets_text)
+  {
+    global.dialog_visible = 1;
+    message.sprite.SetOpacity(0);
+
+    if (prompt != NULL)
+      {
+        global.prompt_text.image = Image.Text(prompt, 0.902, 0.965, 1.0);
+        prompt_text.sprite.SetImage(global.prompt_text.image);
+      }
+
+    if (bullets_text != NULL)
+      {
+        global.bullets.image = Image.Text(bullets_text, CYAN_R, CYAN_G, CYAN_B);
+        bullets.sprite.SetImage(global.bullets.image);
+      }
+  }
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback ()
+  {
+    global.dialog_visible = 0;
+  }
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
