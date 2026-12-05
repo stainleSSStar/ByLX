@@ -86,15 +86,22 @@ if [ "$SOURCE_DIRTY" = true ] && [ "${BYLX_ALLOW_DIRTY:-0}" != 1 ]; then
     exit 1
 fi
 
+# The source snapshot goes through a temporary tarball instead of a pipe: a
+# pipeline would hide a failing `git archive` behind tar's exit status and
+# produce a silently source-less build.
 if [ "$SOURCE_DIRTY" = false ]; then
-    git -C "$ROOT" archive HEAD | tar -x -C "$STAGE_DIR"
+    git -C "$ROOT" archive HEAD > "$STAGE_DIR/.source.tar"
+    tar -x -f "$STAGE_DIR/.source.tar" -C "$STAGE_DIR"
+    rm -f "$STAGE_DIR/.source.tar"
 else
     tar -C "$ROOT" \
         --exclude=.git --exclude=.cache --exclude=out --exclude=binary \
         --exclude=cache --exclude=chroot --exclude=.build --exclude=logs --exclude=tmp \
         --exclude='*.iso' --exclude='*.img' --exclude='*.qcow2' --exclude='*.vmdk' \
         --exclude='*.log' --exclude='*.pem' --exclude='*.key' \
-        --exclude=.env --exclude='.env.*' -cf - . | tar -x -C "$STAGE_DIR"
+        --exclude=.env --exclude='.env.*' -cf "$STAGE_DIR/.source.tar" .
+    tar -x -f "$STAGE_DIR/.source.tar" -C "$STAGE_DIR"
+    rm -f "$STAGE_DIR/.source.tar"
 fi
 
 docker build --platform "$PLATFORM" -f "$STAGE_DIR/$DOCKERFILE" -t "$IMAGE" "$STAGE_DIR"

@@ -4,6 +4,8 @@
 /chroot/
 /.build/
 /.cache/
+/config/includes.chroot_before_packages/
+/config/includes.chroot_after_packages/
 /logs/
 /out/
 /tmp/

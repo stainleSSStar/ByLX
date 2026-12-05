@@ -8,6 +8,10 @@ for file in \
     config/package-lists/bylx.list.chroot \
     config/archives/bylx-xlibre.list.chroot \
     config/archives/bylx-xlibre.key.chroot \
+    config/archives/bylx-brave.list.chroot \
+    config/archives/bylx-brave.key.chroot \
+    config/archives/bylx-brave.list.binary \
+    config/archives/bylx-brave.key.binary \
     scripts/build.sh \
     scripts/build-docker.sh
 do
@@ -24,7 +28,7 @@ fi
 
 if ! docker info >/dev/null 2>&1; then
     echo "Docker daemon is unavailable" >&2
-    echo "Start it with: colima start bylx --arch aarch64 --vm-type vz --vz-rosetta --cpus 6 --memory 12 --disk 200" >&2
+    echo "Start it with: colima start bylx-amd64 --arch x86_64 --vm-type qemu --cpu 6 --memory 12 --disk 200" >&2
     exit 1
 fi
 

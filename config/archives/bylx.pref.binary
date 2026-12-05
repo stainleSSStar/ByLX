@@ -12,6 +12,8 @@ Pin: release n=trixie-backports
 Pin-Priority: 700
 
 # ByLX ships Brave Origin only; keep the standard Brave build out of the image.
+# apt matches Pin: origin against the Origin field of the repository Release
+# file, which for Brave is "Brave Software" — not the host name.
 Package: brave-browser brave-browser-beta brave-browser-nightly
-Pin: origin "brave-browser-apt-release.s3.brave.com"
+Pin: origin "Brave Software"
 Pin-Priority: -1

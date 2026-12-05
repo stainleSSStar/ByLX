@@ -22,7 +22,7 @@ fi
 git add .
 git diff --cached --check
 
-if git ls-files | grep -Eq '^(out|binary|cache|chroot|\.build|\.cache|logs|tmp)/|\.(iso|img|qcow2|vmdk|log|ppm)$'; then
+if git ls-files | grep -Eq '^(out|binary|cache|chroot|\.build|\.cache|logs|tmp|config/includes\.chroot_(before|after)_packages)/|\.(iso|img|qcow2|vmdk|log|ppm)$'; then
     echo "Refusing to publish generated build artifacts" >&2
     exit 1
 fi

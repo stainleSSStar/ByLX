@@ -51,7 +51,10 @@ if [ "$SOURCE_DIRTY" = true ] && [ "${BYLX_ALLOW_DIRTY:-0}" != 1 ]; then
 fi
 export SOURCE_COMMIT SOURCE_DATE_EPOCH SOURCE_DIRTY
 
-lb clean --all
+# --purge is --all plus the package cache and the config stagefile, so a build
+# that reuses an existing tree cannot pick up stale bootstrap packages. The
+# lb config call below regenerates the config stagefile.
+lb clean --purge
 rm -f ./*.iso
 
 lb config \
@@ -66,6 +69,7 @@ lb config \
     --mirror-chroot https://deb.debian.org/debian \
     --mirror-binary https://deb.debian.org/debian \
     --mirror-binary-security https://deb.debian.org/debian-security \
+    --mirror-chroot-security https://deb.debian.org/debian-security \
     --security true \
     --updates true \
     --backports true \
@@ -93,7 +97,12 @@ if [ ! -s "$ISO" ]; then
 fi
 
 SCAN_DIR=$(mktemp -d)
-trap 'rm -rf "$SCAN_DIR"' EXIT HUP INT TERM
+cleanup_scan_dir() {
+    rm -rf "$SCAN_DIR"
+}
+trap cleanup_scan_dir EXIT
+trap 'cleanup_scan_dir; exit 130' INT
+trap 'cleanup_scan_dir; exit 143' TERM
 xorriso -osirrox on -indev "$ISO" \
     -extract /live/filesystem.squashfs "$SCAN_DIR/filesystem.squashfs" \
     -extract /isolinux/live.cfg "$SCAN_DIR/live.cfg" \
