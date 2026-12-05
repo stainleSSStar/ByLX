@@ -355,6 +355,7 @@ test -f /usr/share/btop/themes/bylx.theme && echo BTOP_THEME_PRESENT || echo BTO
 test -f /usr/share/themes/ByLX/gtk-3.0/gtk.css && echo BYLX_GTK3_THEME_PRESENT || echo BYLX_GTK3_THEME_MISSING
 test -f /usr/share/themes/ByLX/gtk-2.0/gtkrc && echo BYLX_GTK2_THEME_PRESENT || echo BYLX_GTK2_THEME_MISSING
 test -f /usr/share/themes/ByLX/xfwm4/themerc && echo BYLX_XFWM4_THEME_PRESENT || echo BYLX_XFWM4_THEME_MISSING
+if fc-match "JetBrains Mono" 2>/dev/null | grep -qi jetbrains; then echo TERMINAL_FONT_OK; else echo TERMINAL_FONT_MISSING; fi
 test -f /usr/share/bylx/fastfetch/config.jsonc && echo FASTFETCH_CONFIG_PRESENT || echo FASTFETCH_CONFIG_MISSING
 test -f /usr/share/bylx/bylx-logo.txt && echo FASTFETCH_LOGO_PRESENT || echo FASTFETCH_LOGO_MISSING
 if fastfetch --config /usr/share/bylx/fastfetch/config.jsonc >/dev/null 2>&1; then echo FASTFETCH_RUN_OK; else echo FASTFETCH_RUN_FAILED; fi
@@ -497,6 +498,7 @@ def assert_check_output(output):
         "BYLX_GTK3_THEME_PRESENT",
         "BYLX_GTK2_THEME_PRESENT",
         "BYLX_XFWM4_THEME_PRESENT",
+        "TERMINAL_FONT_OK",
         "FASTFETCH_CONFIG_PRESENT",
         "FASTFETCH_LOGO_PRESENT",
         "FASTFETCH_RUN_OK",
@@ -608,13 +610,43 @@ def capture_desktop(qmp, mode_dir):
     )
 
 
+def capture_terminal(qmp, serial, mode_dir):
+    """Open a terminal through the app finder and capture it over the wallpaper.
+
+    Best effort: a missing Alt+F2 binding must not fail the whole smoke test,
+    so the absence of a terminal process is reported, not raised.
+    """
+    for _attempt in range(2):
+        qmp.sendkey("alt-f2")
+        time.sleep(3)
+        qmp_type(qmp, "xfce4-terminal")
+        time.sleep(1)
+        qmp.sendkey("ret")
+        time.sleep(10)
+        state = guest_script(
+            serial,
+            "pgrep -u user -f xfce4-terminal >/dev/null "
+            "&& echo __BYLX_TERMINAL_RUNNING__ || echo __BYLX_TERMINAL_MISSING__; "
+            "echo __BYLX_SCRIPT_END__",
+            timeout=30,
+        ).decode(errors="replace")
+        if "__BYLX_TERMINAL_RUNNING__" in state:
+            shot = capture(qmp, mode_dir / "terminal.ppm")
+            validate_screenshot(shot, "Terminal")
+            return shot
+        qmp.sendkey("esc")
+        time.sleep(1)
+    print("warning: no terminal window appeared; terminal screenshot skipped", flush=True)
+    return None
+
+
 def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
     mode_dir = work / mode
     mode_dir.mkdir(parents=True, exist_ok=True)
     for name in (
         "serial.log", "qemu.log", "boot.ppm", "boot.png", "greeter.ppm",
         "greeter.png", "desktop.ppm", "desktop.png", "component-checks.txt",
-        "sessions.txt", "OVMF_VARS.fd",
+        "sessions.txt", "terminal.ppm", "terminal.png", "OVMF_VARS.fd",
     ):
         try:
             (mode_dir / name).unlink()
@@ -728,6 +760,9 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
                 validate_screenshot_change(mode_dir / "greeter.png", mode_dir / "desktop.png")
             else:
                 validate_screenshot(mode_dir / "desktop.png", "Desktop")
+            terminal = capture_terminal(qmp, serial, mode_dir)
+            if terminal is not None:
+                result["terminal_screenshot"] = str(terminal)
             sessions = guest_script(
                 serial,
                 "loginctl list-sessions --no-legend; echo __BYLX_SCRIPT_END__",
