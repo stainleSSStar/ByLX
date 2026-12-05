@@ -321,7 +321,19 @@ test -f /usr/share/keyrings/brave-browser-archive-keyring.gpg && echo BRAVE_KEYR
 if sudo -n apt-get update --print-uris >/dev/null 2>&1; then echo APT_SOURCES_OK; else echo APT_SOURCES_BROKEN; fi
 if dpkg-query -W -f='${Status}' brave-browser 2>/dev/null | grep -q 'install ok installed'; then echo BRAVE_STANDARD_INSTALLED; else echo BRAVE_STANDARD_ABSENT; fi
 printf '%s\n' '---PLYMOUTH---'
-active_theme=$(plymouth-set-default-theme 2>/dev/null || echo none)
+if plymouth-set-default-theme >/dev/null 2>&1; then echo PLYMOUTH_CMD_OK; else echo PLYMOUTH_CMD_UNAVAILABLE; fi
+# plymouth-set-default-theme runs under `set -e` and first calls
+# `plymouth --get-splash-plugin-path`, which fails in an unprivileged live
+# session without a running plymouthd. The theme itself is recorded in
+# /etc/plymouth/plymouthd.conf, which the script treats as its source of
+# truth, so fall back to that file instead of reporting a missing theme.
+active_theme=$(plymouth-set-default-theme 2>/dev/null || true)
+if [ -z "$active_theme" ]; then
+    active_theme=$(sed -n 's/^[[:blank:]]*Theme[[:blank:]]*=[[:blank:]]*//p' /etc/plymouth/plymouthd.conf 2>/dev/null | head -n 1)
+fi
+if [ -z "$active_theme" ]; then
+    active_theme=none
+fi
 printf 'PLYMOUTH_ACTIVE_THEME=%s\n' "$active_theme"
 grep -E '^Theme=' /etc/plymouth/plymouthd.conf || true
 test -f /usr/share/plymouth/themes/bylx/bylx.plymouth && echo PLYMOUTH_THEME_FILE_PRESENT || echo PLYMOUTH_THEME_FILE_MISSING
