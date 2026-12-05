@@ -66,6 +66,22 @@ jobs:
           grep -q 'byLX-wallpaper.jpg' config/includes.chroot/usr/share/calamares/branding/bylx/branding.desc
           ! grep -rq 'byLX-wallpaper.png' config/includes.chroot README.md docs
 
+      - name: Boot menu branding
+        run: |
+          test -s config/includes.binary/isolinux/splash.png
+          test -s config/includes.binary/isolinux/stdmenu.cfg
+          test -s config/includes.binary/boot/grub/splash.png
+          test -s config/includes.binary/boot/grub/live-theme/theme.txt
+          file config/includes.binary/isolinux/splash.png | grep -q '640 x 480'
+          file config/includes.binary/boot/grub/splash.png | grep -q '800 x 600'
+          file config/includes.binary/boot/grub/splash.png | grep -q '8-bit'
+          grep -q 'desktop-image: "../splash.png"' config/includes.binary/boot/grub/live-theme/theme.txt
+          grep -q 'title-text: ""' config/includes.binary/boot/grub/live-theme/theme.txt
+          grep -q 'menu background splash.png' config/includes.binary/isolinux/stdmenu.cfg
+          sh -n config/hooks/live/030-bylx-boot-branding.hook.binary
+          bash -n tools/theme/make-boot-splash.sh
+          grep -q 'plymouth.ignore-serial-consoles' scripts/build.sh
+
       - name: ByLX system theme
         run: |
           THEME=config/includes.chroot/usr/share/themes/ByLX

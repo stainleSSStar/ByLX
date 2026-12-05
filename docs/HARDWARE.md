@@ -71,6 +71,7 @@ cat /etc/os-release
 - [ ] The canonical wallpaper is visible at `/usr/share/backgrounds/bylx/byLX-wallpaper.jpg`.
 - [ ] The terminal is semi-transparent over the wallpaper and the ByLX colour scheme is active.
 - [ ] The ByLX Plymouth animation with its progress bar appears during boot.
+- [ ] The boot menu shows the ByLX splash and the `ByLX 13 Live` entries in BIOS and UEFI mode.
 - [ ] `fastfetch`, `mc` (ByLX skin), `btop` (ByLX theme), and `brave-origin-stable` start.
 
 ## Networking and audio

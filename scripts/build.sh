@@ -63,7 +63,7 @@ lb config \
     --debootstrap-options "--include=ca-certificates" \
     --binary-images iso-hybrid \
     --bootloaders "syslinux grub-efi" \
-    --bootappend-live "boot=live components quiet splash console=ttyS0,115200n8 systemd.show_status=yes" \
+    --bootappend-live "boot=live components quiet splash console=ttyS0,115200n8 systemd.show_status=yes plymouth.ignore-serial-consoles" \
     --debian-installer none \
     --archive-areas "main contrib non-free non-free-firmware" \
     --mirror-chroot https://deb.debian.org/debian \

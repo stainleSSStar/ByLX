@@ -1,0 +1,32 @@
+#!/bin/sh
+# ByLX boot-menu branding.
+#
+# live-build generates the menu entries, so the labels are renamed here instead
+# of shipping a hand-written grub.cfg or live.cfg that would have to repeat the
+# boot arguments. binary_hooks runs this script from inside binary/, after
+# includes.binary and the bootloader splash stage.
+set -eu
+
+rename_entries() {
+    file=$1
+    [ -f "$file" ] || return 0
+    sed -i \
+        -e 's/Live system (amd64 fail-safe mode)/ByLX 13 Live (amd64, fail-safe)/' \
+        -e 's/Live system (amd64)/ByLX 13 Live (amd64)/' \
+        "$file"
+}
+
+rename_entries boot/grub/grub.cfg
+rename_entries isolinux/live.cfg
+
+for asset in boot/grub/splash.png boot/grub/live-theme/theme.txt isolinux/splash.png isolinux/stdmenu.cfg; do
+    if [ ! -s "$asset" ]; then
+        echo "ByLX build error: missing boot branding asset $asset" >&2
+        exit 1
+    fi
+done
+
+if ! grep -q 'ByLX 13 Live' boot/grub/grub.cfg; then
+    echo "ByLX build error: the GRUB menu entries were not renamed" >&2
+    exit 1
+fi

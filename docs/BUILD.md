@@ -11,6 +11,10 @@ ByLX builds a Debian 13 (Trixie) amd64 hybrid ISO with BIOS and UEFI boot suppor
 
 Branding assets are committed files, not build outputs: the wallpaper, the logos, the Plymouth theme, the mc skin, and the btop theme are copied into the image by live-build from `config/includes.chroot/`. There is no branding render step.
 
+The boot menu is branded separately. `config/includes.binary/` carries the splash images and colour files for both bootloaders (`isolinux/splash.png` at 640×480, `boot/grub/splash.png` at 800×600, `isolinux/stdmenu.cfg`, `boot/grub/live-theme/theme.txt`). live-build copies `includes.binary` after it has generated the bootloader configuration and skips its own `splash.svg` conversion when a `splash.png` is already present. `config/hooks/live/030-bylx-boot-branding.hook.binary` renames the generated menu entries, so the boot arguments stay in one place (`--bootappend-live` in `scripts/build.sh`). `tools/theme/make-boot-splash.sh` regenerates the two PNGs from the committed logo; the images are written with `-depth 8` because GRUB does not decode 16-bit PNG.
+
+`--bootappend-live` also carries `plymouth.ignore-serial-consoles`. Without it Plymouth attaches to `ttyS0` and falls back to its text renderer, so the graphical splash never reaches the local display; the serial console keeps working.
+
 `Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `./scripts/build-docker.sh` is the host entrypoint: it builds the toolchain image, starts the container and copies artifacts back. `scripts/build.sh` performs the ISO build inside that container and refuses to run outside it.
 
 ## Docker on Linux

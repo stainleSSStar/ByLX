@@ -21,6 +21,7 @@ The desktop combines Debian's broad firmware and open-driver support with NVIDIA
 - Debian non-free firmware and kernel-compatible NVIDIA driver packages from Trixie Backports
 - Calamares installer
 - ByLX Plymouth boot animation with a real boot-progress bar
+- ByLX boot menu for BIOS (isolinux) and UEFI (GRUB): the ByLX splash, palette, and `ByLX 13 Live` entries replace the stock live-build menu
 - ByLX system theme (GTK 2, GTK 3 and window decorations) in cyan, magenta, and green on navy, with translucent panels, menus, and tooltips — see [docs/THEME.md](docs/THEME.md)
 - Semi-transparent XFCE terminal on Fish with the ByLX palette
 - fastfetch with the ByLX logo, Midnight Commander with the ByLX skin, and btop with the ByLX theme
