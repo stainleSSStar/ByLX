@@ -78,6 +78,12 @@ if [ ! -f "$BRAVE_KEYRING" ]; then
     echo "ByLX build error: Brave keyring is missing" >&2
     exit 1
 fi
+# Drop the build-time entry first: two entries for the same repository with
+# different Signed-By values make apt refuse to read the source list. There is
+# deliberately no config/archives/bylx-brave.list.binary, because live-build
+# re-adds that variant when the chroot stage finishes and would recreate the
+# conflict right before its final apt update.
+rm -f /etc/apt/sources.list.d/bylx-brave.list*
 cat > /etc/apt/sources.list.d/bylx-brave-origin.sources <<'EOF'
 Types: deb
 URIs: https://brave-browser-apt-release.s3.brave.com
@@ -90,6 +96,7 @@ EOF
 # Branding assets must be present before the boot theme is activated.
 for asset in \
     /usr/share/backgrounds/bylx/byLX-wallpaper.jpg \
+    /usr/share/plymouth/themes/bylx/bylx.plymouth \
     /usr/share/plymouth/themes/bylx/logo.png \
     /usr/share/plymouth/themes/bylx/bylx.script \
     /usr/share/mc/skins/bylx.ini \
@@ -109,8 +116,12 @@ if ! plymouth-set-default-theme -R bylx; then
     echo "ByLX build error: could not activate the ByLX Plymouth theme" >&2
     exit 1
 fi
-if [ "$(readlink -f /usr/share/plymouth/themes/default.plymouth)" != "/usr/share/plymouth/themes/bylx/bylx.plymouth" ]; then
-    echo "ByLX build error: the ByLX Plymouth theme is not the default" >&2
+# Debian's plymouth records the active theme in /etc/plymouth/plymouthd.conf
+# and reports it through plymouth-set-default-theme; there is no
+# default.plymouth symlink to inspect.
+ACTIVE_THEME=$(plymouth-set-default-theme 2>/dev/null || true)
+if [ "$ACTIVE_THEME" != "bylx" ]; then
+    echo "ByLX build error: the active Plymouth theme is '${ACTIVE_THEME}', expected 'bylx'" >&2
     exit 1
 fi
 

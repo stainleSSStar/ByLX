@@ -5,6 +5,7 @@ import json
 import os
 import re
 import select
+import shlex
 import shutil
 import signal
 import socket
@@ -62,6 +63,72 @@ def validate_metadata(iso, work):
     failed = [name for name, ok in checks.items() if not ok]
     if failed:
         raise RuntimeError("ISO metadata validation failed: " + ", ".join(failed))
+    return checks
+
+
+INITRD_DECODERS = (
+    (b"\x1f\x8b", "gzip -dc"),
+    (b"\x28\xb5\x2f\xfd", "zstd -dc"),
+    (b"\xfd7zXZ\x00", "xz -dc"),
+    (b"\x04\x22\x4d\x18", "lz4 -dc"),
+)
+
+PLYMOUTH_INITRD_FILES = (
+    "plymouth/themes/bylx/bylx.plymouth",
+    "plymouth/themes/bylx/bylx.script",
+    "plymouth/themes/bylx/logo.png",
+)
+
+
+def initrd_contains(path, needle, attempts=25):
+    """Search a concatenated initramfs for a path.
+
+    An initramfs is a concatenation of cpio archives, usually an uncompressed
+    one followed by a compressed one, so each candidate segment is decompressed
+    separately instead of assuming a single stream.
+    """
+    data = path.read_bytes()
+    if needle.encode() in data:
+        return True
+    quoted_path = shlex.quote(str(path))
+    quoted_needle = shlex.quote(needle)
+    for magic, decoder in INITRD_DECODERS:
+        start = 0
+        tried = 0
+        while tried < attempts:
+            offset = data.find(magic, start)
+            if offset < 0:
+                break
+            start = offset + 1
+            tried += 1
+            command = (
+                f"tail -c +{offset + 1} {quoted_path} | {decoder} 2>/dev/null "
+                f"| grep -q -F -- {quoted_needle}"
+            )
+            if subprocess.run(["/bin/bash", "-c", command]).returncode == 0:
+                return True
+    return False
+
+
+def validate_initrd(iso, work):
+    """The initrd shipped in the ISO must carry the ByLX Plymouth theme."""
+    listing = run(["xorriso", "-indev", str(iso), "-lsl", "/live"]).stdout
+    names = re.findall(r"'(initrd\.img[^']*)'", listing)
+    if not names:
+        raise RuntimeError("ISO does not contain /live/initrd.img")
+    name = "initrd.img" if "initrd.img" in names else names[0]
+    target = work / "initrd.img"
+    try:
+        run([
+            "xorriso", "-indev", str(iso), "-osirrox", "on",
+            "-extract", f"/live/{name}", str(target),
+        ])
+        checks = {path: initrd_contains(target, path) for path in PLYMOUTH_INITRD_FILES}
+    finally:
+        target.unlink(missing_ok=True)
+    failed = [path for path, ok in checks.items() if not ok]
+    if failed:
+        raise RuntimeError("initrd is missing the ByLX Plymouth theme: " + ", ".join(failed))
     return checks
 
 
@@ -251,20 +318,15 @@ if fastfetch --config /usr/share/bylx/fastfetch/config.jsonc >/dev/null 2>&1; th
 test -f /usr/share/applications/brave-origin.desktop && echo BRAVE_DESKTOP_PRESENT || echo BRAVE_DESKTOP_MISSING
 test -f /etc/apt/sources.list.d/bylx-brave-origin.sources && echo BRAVE_SOURCE_PRESENT || echo BRAVE_SOURCE_MISSING
 test -f /usr/share/keyrings/brave-browser-archive-keyring.gpg && echo BRAVE_KEYRING_PRESENT || echo BRAVE_KEYRING_MISSING
+if sudo -n apt-get update --print-uris >/dev/null 2>&1; then echo APT_SOURCES_OK; else echo APT_SOURCES_BROKEN; fi
 if dpkg-query -W -f='${Status}' brave-browser 2>/dev/null | grep -q 'install ok installed'; then echo BRAVE_STANDARD_INSTALLED; else echo BRAVE_STANDARD_ABSENT; fi
 printf '%s\n' '---PLYMOUTH---'
-plymouth-set-default-theme || true
-readlink -f /usr/share/plymouth/themes/default.plymouth || true
+active_theme=$(plymouth-set-default-theme 2>/dev/null || echo none)
+printf 'PLYMOUTH_ACTIVE_THEME=%s\n' "$active_theme"
+grep -E '^Theme=' /etc/plymouth/plymouthd.conf || true
+test -f /usr/share/plymouth/themes/bylx/bylx.plymouth && echo PLYMOUTH_THEME_FILE_PRESENT || echo PLYMOUTH_THEME_FILE_MISSING
+test -f /usr/share/plymouth/themes/bylx/bylx.script && echo PLYMOUTH_SCRIPT_PRESENT || echo PLYMOUTH_SCRIPT_MISSING
 test -f /usr/share/plymouth/themes/bylx/logo.png && echo PLYMOUTH_LOGO_PRESENT || echo PLYMOUTH_LOGO_MISSING
-if command -v lsinitrd >/dev/null 2>&1; then
-    if lsinitrd /boot/initrd.img-* 2>/dev/null | grep -q 'plymouth/themes/bylx/bylx.script'; then
-        echo PLYMOUTH_INITRD_OK
-    else
-        echo PLYMOUTH_INITRD_MISSING
-    fi
-else
-    echo PLYMOUTH_INITRD_SKIPPED
-fi
 echo __BYLX_SCRIPT_END__
 '''
 
@@ -294,6 +356,19 @@ fi
 if [ "$ready" -eq 1 ]; then
     echo __BYLX_XFCE_READY__
     printf '%s\n' "$props"
+    # A serial login does not export the session bus, so take it from the
+    # graphical session itself; without it xfconf-query cannot answer.
+    session_pid=$(pgrep -u user -x xfce4-session | head -1)
+    if [ -n "$session_pid" ] && [ -r "/proc/$session_pid/environ" ]; then
+        session_env=$(tr '\0' '\n' < "/proc/$session_pid/environ")
+        bus=$(printf '%s\n' "$session_env" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)
+        runtime=$(printf '%s\n' "$session_env" | sed -n 's/^XDG_RUNTIME_DIR=//p' | head -1)
+        [ -n "$bus" ] && export DBUS_SESSION_BUS_ADDRESS="$bus"
+        [ -n "$runtime" ] && export XDG_RUNTIME_DIR="$runtime"
+    fi
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+    fi
     term_mode=$(xfconf-query -c xfce4-terminal -p /background-mode 2>/dev/null || echo missing)
     term_alpha=$(xfconf-query -c xfce4-terminal -p /background-darkness 2>/dev/null || echo missing)
     compositing=$(xfconf-query -c xfwm4 -p /general/use_compositing 2>/dev/null || echo missing)
@@ -365,10 +440,12 @@ def assert_check_output(output):
         "BRAVE_DESKTOP_PRESENT",
         "BRAVE_SOURCE_PRESENT",
         "BRAVE_KEYRING_PRESENT",
+        "APT_SOURCES_OK",
         "BRAVE_STANDARD_ABSENT",
         "PLYMOUTH_LOGO_PRESENT",
-        "PLYMOUTH_INITRD_OK",
-        "/usr/share/plymouth/themes/bylx/bylx.plymouth",
+        "PLYMOUTH_SCRIPT_PRESENT",
+        "PLYMOUTH_THEME_FILE_PRESENT",
+        "PLYMOUTH_ACTIVE_THEME=bylx",
     ]
     missing = [item for item in required if item not in output]
     if missing:
@@ -640,9 +717,13 @@ def main():
         pass
 
     results = []
+    metadata = {}
+    initrd = {}
     try:
         metadata = validate_metadata(iso, work)
         print("ISO metadata validation passed:", ", ".join(sorted(metadata)))
+        initrd = validate_initrd(iso, work)
+        print("ISO initrd validation passed:", ", ".join(sorted(initrd)))
         if args.metadata_only:
             return
 
@@ -653,7 +734,13 @@ def main():
             results.append(run_mode(mode, iso, work, ovmf_code, ovmf_vars, args.timeout, args.desktop_wait))
             print(f"{mode} strict smoke test passed", flush=True)
 
-        report = {"status": "passed", "iso": str(iso), "metadata": metadata, "results": results}
+        report = {
+            "status": "passed",
+            "iso": str(iso),
+            "metadata": metadata,
+            "initrd": initrd,
+            "results": results,
+        }
         report_path.write_text(json.dumps(report, indent=2) + "\n")
         print("Strict smoke tests completed")
     except BaseException as exc:
@@ -661,6 +748,8 @@ def main():
             "status": "failed",
             "iso": str(iso),
             "error": f"{type(exc).__name__}: {exc}",
+            "metadata": metadata,
+            "initrd": initrd,
             "results": results,
         }
         report_path.write_text(json.dumps(report, indent=2) + "\n")

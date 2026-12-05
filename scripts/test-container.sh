@@ -28,7 +28,6 @@ install -m 0755 -d /etc/apt/trusted.gpg.d /etc/apt/preferences.d /etc/apt/source
 install -m 0644 config/archives/bylx-xlibre.key.chroot /etc/apt/trusted.gpg.d/bylx-xlibre.key.chroot.asc
 install -m 0644 config/archives/bylx-xlibre.key.binary /etc/apt/trusted.gpg.d/bylx-xlibre.key.binary.asc
 install -m 0644 config/archives/bylx-brave.key.chroot /etc/apt/trusted.gpg.d/bylx-brave.key.chroot.asc
-install -m 0644 config/archives/bylx-brave.key.binary /etc/apt/trusted.gpg.d/bylx-brave.key.binary.asc
 install -m 0644 config/archives/bylx.pref.chroot /etc/apt/preferences.d/bylx
 install -m 0644 config/archives/bylx.pref.binary /etc/apt/preferences.d/bylx-binary
 
