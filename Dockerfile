@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       qemu-system-x86 qemu-utils ovmf socat imagemagick \
       shellcheck libxml2-utils desktop-file-utils fish \
       python3 python3-pil \
+      zstd xz-utils lz4 \
     && dpkg --add-architecture amd64 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \

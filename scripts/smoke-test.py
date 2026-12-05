@@ -58,7 +58,9 @@ def validate_metadata(iso, work):
         "uefi_image": bool(re.search(r"El Torito boot img\s*:\s*2\s+UEFI", el_torito)),
         "uefi_path": "/boot/grub/efi.img" in el_torito,
         "mbr_hybrid": "MBR isohybrid" in system_area,
-        "gpt": "GPT" in system_area,
+        # Match the report's own "GPT   : N Info" line; the summary line also
+        # contains the word GPT and would satisfy a plain substring test.
+        "gpt": bool(re.search(r"^GPT\s+:", system_area, re.M)),
     }
     failed = [name for name, ok in checks.items() if not ok]
     if failed:
@@ -79,20 +81,33 @@ PLYMOUTH_INITRD_FILES = (
     "plymouth/themes/bylx/logo.png",
 )
 
+# The splash that is actually shown at boot comes from the initramfs, not from
+# the rootfs, so the theme has to be selected inside the initramfs too.
+PLYMOUTH_INITRD_CONFIG = "etc/plymouth/plymouthd.conf"
+PLYMOUTH_INITRD_THEME_PATTERN = r"^Theme[[:blank:]]*=[[:blank:]]*bylx$"
 
-def initrd_contains(path, needle, attempts=25):
-    """Search a concatenated initramfs for a path.
+
+def _search_initrd(path, grep_arguments, attempts=200):
+    """Run grep over every plausible segment of a concatenated initramfs.
 
     An initramfs is a concatenation of cpio archives, usually an uncompressed
     one followed by a compressed one, so each candidate segment is decompressed
-    separately instead of assuming a single stream.
+    separately instead of assuming a single stream. `attempts` bounds how many
+    magic-byte offsets are tried per compression format; the bound is generous
+    because a real initrd contains thousands of false-positive magic bytes.
+
+    When nothing matches and a decoder binary is unavailable, "absent" cannot
+    be told apart from "undecodable", so that is raised instead of returning
+    False and reporting a missing theme.
     """
     data = path.read_bytes()
-    if needle.encode() in data:
-        return True
     quoted_path = shlex.quote(str(path))
-    quoted_needle = shlex.quote(needle)
+    unavailable = []
     for magic, decoder in INITRD_DECODERS:
+        binary = decoder.split()[0]
+        if shutil.which(binary) is None:
+            unavailable.append(binary)
+            continue
         start = 0
         tried = 0
         while tried < attempts:
@@ -103,15 +118,32 @@ def initrd_contains(path, needle, attempts=25):
             tried += 1
             command = (
                 f"tail -c +{offset + 1} {quoted_path} | {decoder} 2>/dev/null "
-                f"| grep -q -F -- {quoted_needle}"
+                f"| grep -q {grep_arguments}"
             )
             if subprocess.run(["/bin/bash", "-c", command]).returncode == 0:
                 return True
+    if unavailable:
+        raise RuntimeError(
+            "initrd validation could not inspect every segment; missing decoders: "
+            + ", ".join(sorted(set(unavailable)))
+        )
     return False
 
 
+def initrd_contains(path, needle, attempts=200):
+    """Search a concatenated initramfs for a literal path."""
+    if needle.encode() in path.read_bytes():
+        return True
+    return _search_initrd(path, f"-F -- {shlex.quote(needle)}", attempts)
+
+
+def initrd_matches(path, pattern, attempts=200):
+    """Search a concatenated initramfs for an extended regular expression."""
+    return _search_initrd(path, f"-E -- {shlex.quote(pattern)}", attempts)
+
+
 def validate_initrd(iso, work):
-    """The initrd shipped in the ISO must carry the ByLX Plymouth theme."""
+    """The initrd shipped in the ISO must carry and select the ByLX theme."""
     listing = run(["xorriso", "-indev", str(iso), "-lsl", "/live"]).stdout
     names = re.findall(r"'(initrd\.img[^']*)'", listing)
     if not names:
@@ -124,6 +156,10 @@ def validate_initrd(iso, work):
             "-extract", f"/live/{name}", str(target),
         ])
         checks = {path: initrd_contains(target, path) for path in PLYMOUTH_INITRD_FILES}
+        checks[PLYMOUTH_INITRD_CONFIG] = initrd_contains(target, PLYMOUTH_INITRD_CONFIG)
+        checks[f"Theme=bylx in {PLYMOUTH_INITRD_CONFIG}"] = initrd_matches(
+            target, PLYMOUTH_INITRD_THEME_PATTERN
+        )
     finally:
         target.unlink(missing_ok=True)
     failed = [path for path, ok in checks.items() if not ok]
@@ -322,11 +358,11 @@ if sudo -n apt-get update --print-uris >/dev/null 2>&1; then echo APT_SOURCES_OK
 if dpkg-query -W -f='${Status}' brave-browser 2>/dev/null | grep -q 'install ok installed'; then echo BRAVE_STANDARD_INSTALLED; else echo BRAVE_STANDARD_ABSENT; fi
 printf '%s\n' '---PLYMOUTH---'
 if plymouth-set-default-theme >/dev/null 2>&1; then echo PLYMOUTH_CMD_OK; else echo PLYMOUTH_CMD_UNAVAILABLE; fi
-# plymouth-set-default-theme runs under `set -e` and first calls
-# `plymouth --get-splash-plugin-path`, which fails in an unprivileged live
-# session without a running plymouthd. The theme itself is recorded in
-# /etc/plymouth/plymouthd.conf, which the script treats as its source of
-# truth, so fall back to that file instead of reporting a missing theme.
+# Diagnostic only, never required: plymouth-set-default-theme runs under
+# `set -e` and first calls `plymouth --get-splash-plugin-path`, which fails in
+# an unprivileged live session without a running plymouthd. The theme itself
+# is recorded in /etc/plymouth/plymouthd.conf, which the script treats as its
+# source of truth, so the check below reads that file instead of the command.
 active_theme=$(plymouth-set-default-theme 2>/dev/null || true)
 if [ -z "$active_theme" ]; then
     active_theme=$(sed -n 's/^[[:blank:]]*Theme[[:blank:]]*=[[:blank:]]*//p' /etc/plymouth/plymouthd.conf 2>/dev/null | head -n 1)
@@ -439,6 +475,7 @@ def assert_check_output(output):
         "mc install ok installed ",
         "btop install ok installed ",
         "brave-origin install ok installed ",
+        "plymouth install ok installed ",
         "/usr/bin/fastfetch",
         "/usr/bin/mc",
         "/usr/bin/btop",

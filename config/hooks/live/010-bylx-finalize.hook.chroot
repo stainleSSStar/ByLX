@@ -105,10 +105,11 @@ if ! plymouth-set-default-theme -R bylx; then
     echo "ByLX build error: could not activate the ByLX Plymouth theme" >&2
     exit 1
 fi
-# Debian's plymouth records the active theme in /etc/plymouth/plymouthd.conf
-# and reports it through plymouth-set-default-theme; there is no
-# default.plymouth symlink to inspect.
-ACTIVE_THEME=$(plymouth-set-default-theme 2>/dev/null || true)
+# Debian's plymouth records the active theme in /etc/plymouth/plymouthd.conf.
+# plymouth-set-default-theme is not used for reading it: the script runs under
+# `set -e` and first calls `plymouth --get-splash-plugin-path`, which fails
+# without a running plymouthd, so it can exit non-zero with no output.
+ACTIVE_THEME=$(sed -n 's/^[[:blank:]]*Theme[[:blank:]]*=[[:blank:]]*//p' /etc/plymouth/plymouthd.conf 2>/dev/null | head -n 1)
 if [ "$ACTIVE_THEME" != "bylx" ]; then
     echo "ByLX build error: the active Plymouth theme is '${ACTIVE_THEME}', expected 'bylx'" >&2
     exit 1
