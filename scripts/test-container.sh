@@ -34,7 +34,7 @@ install -m 0644 config/archives/bylx.pref.binary /etc/apt/preferences.d/bylx-bin
 
 cat > /etc/apt/sources.list.d/debian.sources <<'EOF'
 Types: deb
-URIs: https://deb.debian.org/debian
+URIs: http://ftp.pl.debian.org/debian
 Suites: trixie trixie-updates trixie-backports
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

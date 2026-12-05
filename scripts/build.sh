@@ -66,8 +66,8 @@ lb config \
     --bootappend-live "boot=live components quiet splash console=ttyS0,115200n8 systemd.show_status=yes plymouth.ignore-serial-consoles" \
     --debian-installer none \
     --archive-areas "main contrib non-free non-free-firmware" \
-    --mirror-chroot https://deb.debian.org/debian \
-    --mirror-binary https://deb.debian.org/debian \
+    --mirror-chroot http://ftp.pl.debian.org/debian \
+    --mirror-binary http://ftp.pl.debian.org/debian \
     --mirror-binary-security https://deb.debian.org/debian-security \
     --mirror-chroot-security https://deb.debian.org/debian-security \
     --security true \

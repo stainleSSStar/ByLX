@@ -7,17 +7,22 @@ if [ -z "$CHROOT" ]; then
     exit 1
 fi
 
+# The main archive, updates and backports come from the Polish mirror, which is
+# far faster from this network than deb.debian.org. debian-security stays on
+# the official mirror because no Polish mirror carries it. The main archive is
+# served over plain HTTP; apt still verifies the signed Release file and the
+# package hashes, so integrity does not depend on the transport.
 cat > "$CHROOT/etc/apt/sources.list" <<'EOF'
 # ByLX Debian 13 repositories
-deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
-deb-src https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb http://ftp.pl.debian.org/debian trixie main contrib non-free non-free-firmware
+deb-src http://ftp.pl.debian.org/debian trixie main contrib non-free non-free-firmware
 
-deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
-deb-src https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://ftp.pl.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb-src http://ftp.pl.debian.org/debian trixie-updates main contrib non-free non-free-firmware
 
 deb https://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 deb-src https://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
 
-deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
-deb-src https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+deb http://ftp.pl.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+deb-src http://ftp.pl.debian.org/debian trixie-backports main contrib non-free non-free-firmware
 EOF

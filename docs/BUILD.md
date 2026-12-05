@@ -15,6 +15,8 @@ The boot menu is branded separately. `config/includes.binary/` carries the splas
 
 `--bootappend-live` also carries `plymouth.ignore-serial-consoles`. Without it Plymouth attaches to `ttyS0` and falls back to its text renderer, so the graphical splash never reaches the local display; the serial console keeps working.
 
+Package mirrors: the build, the live image and the installed system use the Polish mirror `http://ftp.pl.debian.org/debian` for `trixie`, `trixie-updates` and `trixie-backports`. `debian-security` stays on `https://deb.debian.org/debian-security`, because no Polish mirror carries it. The main archive is served over plain HTTP: apt verifies the signed Release file and the package hashes, so integrity does not depend on the transport. `config/includes.chroot/usr/share/calamares/helpers/calamares-sources-final` writes the same mirrors into the installed system, so nothing has to be changed after installation.
+
 `Dockerfile.amd64` is the native amd64 builder and the NVIDIA module prebuilder. `Dockerfile` is the arm64/QEMU live-build builder used on Apple Silicon. Both pin the Debian Trixie build environment and install live-build, bootloaders, QEMU, validation tools, Fish, and image utilities. `./scripts/build-docker.sh` is the host entrypoint: it builds the toolchain image, starts the container and copies artifacts back. `scripts/build.sh` performs the ISO build inside that container and refuses to run outside it.
 
 ## Docker on Linux

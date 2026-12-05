@@ -9,7 +9,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 cat > /etc/apt/sources.list.d/bylx-nvidia.sources <<'EOF'
 Types: deb
-URIs: https://deb.debian.org/debian
+URIs: http://ftp.pl.debian.org/debian
 Suites: trixie trixie-updates trixie-backports
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
