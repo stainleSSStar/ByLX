@@ -1,0 +1,20 @@
+#!/bin/sh
+# Seed the ByLX defaults for terminal tools that only read per-user config.
+#
+# Midnight Commander uses /etc/mc/mc.ini until the user owns an ini file, so it
+# needs nothing here. btop has no system-wide configuration, so its colour theme
+# is written once per user and never overwrites an existing choice.
+set -eu
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+BTOP_DIR="$CONFIG_HOME/btop"
+BTOP_CONF="$BTOP_DIR/btop.conf"
+
+mkdir -p "$BTOP_DIR"
+
+if [ ! -f "$BTOP_CONF" ]; then
+    printf 'color_theme = "bylx"\n' > "$BTOP_CONF"
+elif ! grep -Eq '^[[:space:]]*color_theme[[:space:]]*=' "$BTOP_CONF"; then
+    printf 'color_theme = "bylx"\n' >> "$BTOP_CONF"
+fi

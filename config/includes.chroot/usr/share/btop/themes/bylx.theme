@@ -1,0 +1,87 @@
+# Theme: ByLX
+# Palette: cyan #22D3EE, magenta #F472B6, green #4ADE80 on navy #0B1026.
+
+# Main bg
+theme[main_bg]="#0B1026"
+
+# Main text color
+theme[main_fg]="#E6F6FF"
+
+# Title color for boxes
+theme[title]="#22D3EE"
+
+# Higlight color for keyboard shortcuts
+theme[hi_fg]="#4ADE80"
+
+# Background color of selected item in processes box
+theme[selected_bg]="#164E63"
+
+# Foreground color of selected item in processes box
+theme[selected_fg]="#E6F6FF"
+
+# Color of inactive/disabled text
+theme[inactive_fg]="#64748B"
+
+# Text color inside graphs
+theme[graph_text]="#94A3B8"
+
+# Background color of meters
+theme[meter_bg]="#164E63"
+
+# Misc colors for processes box including mini cpu graphs, details memory graph and details status text
+theme[proc_misc]="#4ADE80"
+
+# Cpu box outline color
+theme[cpu_box]="#22D3EE"
+
+# Memory/disks box outline color
+theme[mem_box]="#F472B6"
+
+# Net up/down box outline color
+theme[net_box]="#4ADE80"
+
+# Processes box outline color
+theme[proc_box]="#22D3EE"
+
+# Box divider line and small boxes line color
+theme[div_line]="#164E63"
+
+# Temperature graph colors
+theme[temp_start]="#4ADE80"
+theme[temp_mid]="#FDE68A"
+theme[temp_end]="#FB7185"
+
+# CPU graph colors
+theme[cpu_start]="#22D3EE"
+theme[cpu_mid]="#4ADE80"
+theme[cpu_end]="#F472B6"
+
+# Mem/Disk free meter
+theme[free_start]="#4ADE80"
+theme[free_mid]="#22D3EE"
+theme[free_end]="#F472B6"
+
+# Mem/Disk cached meter
+theme[cached_start]="#22D3EE"
+theme[cached_mid]="#4ADE80"
+theme[cached_end]="#F472B6"
+
+# Mem/Disk available meter
+theme[available_start]="#4ADE80"
+theme[available_mid]="#22D3EE"
+theme[available_end]="#F472B6"
+
+# Mem/Disk used meter
+theme[used_start]="#4ADE80"
+theme[used_mid]="#FDE68A"
+theme[used_end]="#FB7185"
+
+# Net download meter
+theme[download_start]="#22D3EE"
+theme[download_mid]="#4ADE80"
+theme[download_end]="#F472B6"
+
+# Net upload meter
+theme[upload_start]="#F472B6"
+theme[upload_mid]="#22D3EE"
+theme[upload_end]="#4ADE80"

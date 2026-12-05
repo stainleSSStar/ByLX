@@ -11,3 +11,8 @@ Pin-Priority: 700
 Package: nvidia-* firmware-nvidia-gsp libnvidia-* libgl*-nvidia* libegl-nvidia* libgles-nvidia* xserver-xorg-video-nvidia
 Pin: release n=trixie-backports
 Pin-Priority: 700
+
+# ByLX ships Brave Origin only; keep the standard Brave build out of the image.
+Package: brave-browser brave-browser-beta brave-browser-nightly
+Pin: origin "brave-browser-apt-release.s3.brave.com"
+Pin-Priority: -1

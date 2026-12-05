@@ -87,6 +87,7 @@ gnome-disk-utility
 
 # Desktop essentials and branding
 firefox-esr
+brave-origin
 file-roller
 fish
 greybird-gtk-theme
@@ -94,6 +95,7 @@ papirus-icon-theme
 librsvg2-common
 fonts-dejavu
 fonts-liberation
+fonts-jetbrains-mono
 fonts-noto-color-emoji
 plymouth
 plymouth-themes
@@ -105,10 +107,15 @@ nano
 less
 htop
 
+# Terminal tools with ByLX branding
+fastfetch
+chafa
+mc
+btop
+
 # ISO bootloaders
 isolinux
 syslinux-common
 grub-efi-amd64-bin
 grub-common
 mtools
-dosfstools

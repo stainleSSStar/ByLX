@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ByLX Terminal Tool Defaults
+Exec=/usr/local/libexec/bylx-user-setup
+NoDisplay=true
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-Phase=Application
+X-GNOME-Autostart-Delay=2
