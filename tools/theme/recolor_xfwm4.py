@@ -22,6 +22,7 @@ SURFACE_INACTIVE = "#0A1024"
 SURFACE_PRELIGHT = "#18274F"
 EDGE = "#22D3EE"
 EDGE_INACTIVE = "#164E63"
+EDGE_HOVER = "#4ADE80"
 TEXT = "#E6F6FF"
 
 # Accent per window button, so the controls read as cyan / magenta / green.
@@ -87,14 +88,16 @@ def role_colors(state):
     Every button bitmap carries the window's top border in row 1 (the edge
     colour appears nowhere else in those files), so buttons must use the same
     edge colour as the frame for the window state. Otherwise the border line
-    breaks above the window controls.
+    breaks above the window controls. The one exception is the prelight state:
+    the hovered button turns its part of the line green, so the pointer
+    position stays readable without breaking the border.
     """
     if state == "inactive":
         base, body = BASE_DARK, SURFACE_INACTIVE
         edge = EDGE_INACTIVE
     elif state == "prelight":
         base, body = BASE, SURFACE_PRELIGHT
-        edge = EDGE
+        edge = EDGE_HOVER
     elif state == "pressed":
         base, body = BASE_DARK, SURFACE_INACTIVE
         edge = EDGE

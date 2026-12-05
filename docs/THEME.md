@@ -26,7 +26,8 @@ Window decorations use the same accent set: cyan active borders, magenta close
 button, cyan hide button, green maximize button. The top border line is part of
 every bitmap, including the button bitmaps, so the edge colour of the frame
 state is used for buttons as well and the line stays unbroken above the window
-controls.
+controls. The hovered button turns its own 20 px of that line green
+(`#4ADE80`), which keeps the pointer position readable.
 
 ## Transparency
 
