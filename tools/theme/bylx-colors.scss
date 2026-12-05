@@ -1,0 +1,90 @@
+// ---------------------------------------------------------------------------
+// ByLX palette override for the Greybird dark variant.
+//
+// Appended to light/gtk-3.0/_colors.scss by tools/theme/build-bylx-theme.sh.
+// Upstream derives most colours from a handful of variables; reassigning them
+// here (after the upstream definitions, before any other file is imported)
+// re-themes the whole stylesheet instead of patching individual rules.
+//
+// Palette: deep navy base with cyan / green / magenta accents.
+// The light variant is deliberately left untouched.
+// ---------------------------------------------------------------------------
+@if $variant == 'dark' {
+    // Surfaces and text
+    $base_color: #0B1026;      // text widgets, entries, views
+    $text_color: #E6F6FF;
+    $bg_color: #101B3D;        // windows, widgets
+    $fg_color: #E6F6FF;
+
+    // Selection / accent
+    $selected_fg_color: #06101F;
+    $selected_bg_color: #22D3EE;
+    $selected_borders_color: #164E63;
+
+    // Borders and edges
+    $borders_color: #1E3A5F;
+    $borders_edge: transparentize(#E6F6FF, 0.93);
+    $top_hilight: $borders_edge;
+    $dark_fill: mix(#1E3A5F, #101B3D, 35%);
+
+    // Links
+    $link_color: #4ADE80;
+    $link_visited_color: #F472B6;
+
+    // Chrome
+    $headerbar_color: #0D1634;
+    $menu_color: #101B3D;
+    $popover_bg_color: #18274F;
+    $popover_hover_color: #22D3EE;
+
+    // Scrollbars
+    $scrollbar_bg_color: #0E1531;
+    $scrollbar_slider_color: #1E3A5F;
+    $scrollbar_slider_hover_color: #2B6F8A;
+    $scrollbar_slider_active_color: #A5F3FC;
+
+    // Semantic colours
+    $warning_color: #FDE68A;
+    $error_color: #FB7185;
+    $success_color: #4ADE80;
+    $destructive_color: #F472B6;
+
+    // OSD
+    $osd_fg_color: #E6F6FF;
+    $osd_text_color: #E6F6FF;
+    $osd_bg_color: transparentize(#0B1026, 0.25);
+    $osd_insensitive_bg_color: transparentize(#0B1026, 0.25);
+    $osd_insensitive_fg_color: #94A3B8;
+    $osd_borders_color: transparentize(#164E63, 0.3);
+
+    // Sidebar, tooltips, shadows
+    $sidebar_bg_color: #0A1024;
+    $base_hover_color: transparentize(#E6F6FF, 0.95);
+    $tooltip_borders_color: transparentize(#22D3EE, 0.55);
+    $shadow_color: transparentize(black, 0.9);
+    $drop_target_color: #4ADE80;
+
+    // Panel (xfce4-panel) — real alpha is applied in bylx-extras.scss
+    $panel_bg_color: #0B1026;
+    $panel_fg_color: #E6F6FF;
+
+    // Insensitive state
+    $insensitive_fg_color: #94A3B8;
+    $insensitive_bg_color: #0D1433;
+    $insensitive_borders_color: #16294B;
+
+    // Backdrop (unfocused) state
+    $backdrop_base_color: #0A1024;
+    $backdrop_text_color: #94A3B8;
+    $backdrop_bg_color: #101B3D;
+    $backdrop_fg_color: #94A3B8;
+    $backdrop_insensitive_color: #16294B;
+    $backdrop_selected_fg_color: #94A3B8;
+    $backdrop_selected_bg_color: #164E63;
+    $backdrop_borders_color: #16294B;
+    $backdrop_dark_fill: mix(#16294B, #101B3D, 35%);
+    $backdrop_sidebar_bg_color: #0D1433;
+    $backdrop_scrollbar_bg_color: #0D1433;
+    $backdrop_scrollbar_slider_color: #16294B;
+    $backdrop_menu_color: #0E1634;
+}

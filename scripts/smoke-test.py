@@ -86,6 +86,10 @@ PLYMOUTH_INITRD_FILES = (
 PLYMOUTH_INITRD_CONFIG = "etc/plymouth/plymouthd.conf"
 PLYMOUTH_INITRD_THEME_PATTERN = r"^Theme[[:blank:]]*=[[:blank:]]*bylx$"
 
+# xfce4-terminal uses background-darkness as the alpha channel of the terminal
+# background (terminal-screen.c), so 0.60 means 60% opaque over the desktop.
+TERMINAL_ALPHA = 0.60
+
 
 def _search_initrd(path, grep_arguments, attempts=200):
     """Run grep over every plausible segment of a concatenated initramfs.
@@ -348,6 +352,9 @@ command -v fastfetch mc btop brave-origin-stable
 test -f /usr/share/mc/skins/bylx.ini && echo MC_SKIN_PRESENT || echo MC_SKIN_MISSING
 test -f /etc/mc/mc.ini && echo MC_INI_PRESENT || echo MC_INI_MISSING
 test -f /usr/share/btop/themes/bylx.theme && echo BTOP_THEME_PRESENT || echo BTOP_THEME_MISSING
+test -f /usr/share/themes/ByLX/gtk-3.0/gtk.css && echo BYLX_GTK3_THEME_PRESENT || echo BYLX_GTK3_THEME_MISSING
+test -f /usr/share/themes/ByLX/gtk-2.0/gtkrc && echo BYLX_GTK2_THEME_PRESENT || echo BYLX_GTK2_THEME_MISSING
+test -f /usr/share/themes/ByLX/xfwm4/themerc && echo BYLX_XFWM4_THEME_PRESENT || echo BYLX_XFWM4_THEME_MISSING
 test -f /usr/share/bylx/fastfetch/config.jsonc && echo FASTFETCH_CONFIG_PRESENT || echo FASTFETCH_CONFIG_MISSING
 test -f /usr/share/bylx/bylx-logo.txt && echo FASTFETCH_LOGO_PRESENT || echo FASTFETCH_LOGO_MISSING
 if fastfetch --config /usr/share/bylx/fastfetch/config.jsonc >/dev/null 2>&1; then echo FASTFETCH_RUN_OK; else echo FASTFETCH_RUN_FAILED; fi
@@ -420,9 +427,13 @@ if [ "$ready" -eq 1 ]; then
     term_mode=$(xfconf-query -c xfce4-terminal -p /background-mode 2>/dev/null || echo missing)
     term_alpha=$(xfconf-query -c xfce4-terminal -p /background-darkness 2>/dev/null || echo missing)
     compositing=$(xfconf-query -c xfwm4 -p /general/use_compositing 2>/dev/null || echo missing)
+    gtk_theme=$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null || echo missing)
+    wm_theme=$(xfconf-query -c xfwm4 -p /general/theme 2>/dev/null || echo missing)
     printf 'TERMINAL_BACKGROUND_MODE=%s\n' "$term_mode"
     printf 'TERMINAL_BACKGROUND_DARKNESS=%s\n' "$term_alpha"
     printf 'XFWM4_USE_COMPOSITING=%s\n' "$compositing"
+    printf 'GTK_THEME_NAME=%s\n' "$gtk_theme"
+    printf 'XFWM4_THEME=%s\n' "$wm_theme"
     marker="${XDG_CONFIG_HOME:-$HOME/.config}/bylx-wallpaper-initialized"
     if [ -f "$marker" ]; then
         echo __BYLX_WALLPAPER_READY__
@@ -483,6 +494,9 @@ def assert_check_output(output):
         "MC_SKIN_PRESENT",
         "MC_INI_PRESENT",
         "BTOP_THEME_PRESENT",
+        "BYLX_GTK3_THEME_PRESENT",
+        "BYLX_GTK2_THEME_PRESENT",
+        "BYLX_XFWM4_THEME_PRESENT",
         "FASTFETCH_CONFIG_PRESENT",
         "FASTFETCH_LOGO_PRESENT",
         "FASTFETCH_RUN_OK",
@@ -524,8 +538,17 @@ def assert_terminal_transparency(state):
         alpha = float(match.group(1))
     except ValueError:
         raise RuntimeError(f"Terminal background alpha is not a number: {match.group(1)}")
-    if not 0.0 < alpha < 1.0:
-        raise RuntimeError(f"Terminal background alpha is not transparent: {alpha}")
+    if abs(alpha - TERMINAL_ALPHA) > 1e-6:
+        raise RuntimeError(
+            f"Terminal background alpha is {alpha}, expected {TERMINAL_ALPHA}"
+        )
+
+
+def assert_bylx_theme(state):
+    """The session must actually use the ByLX GTK and xfwm4 themes."""
+    for expected in ("GTK_THEME_NAME=ByLX", "XFWM4_THEME=ByLX"):
+        if expected not in state:
+            raise RuntimeError(f"XFCE session is missing {expected}")
 
 
 def capture(qmp, path):
@@ -666,6 +689,7 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
                         if expected not in state:
                             raise RuntimeError(f"XFCE session is missing {expected}")
                     assert_terminal_transparency(state)
+                    assert_bylx_theme(state)
                     xfce_seen = 1
                     if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
                         xfce_ready = 1
@@ -691,6 +715,7 @@ def run_mode(mode, iso, work, ovmf_code, ovmf_vars, timeout, desktop_wait):
                             if expected not in state:
                                 raise RuntimeError(f"XFCE session is missing {expected}")
                         assert_terminal_transparency(state)
+                        assert_bylx_theme(state)
                         if "__BYLX_WALLPAPER_READY__" in state and "__BYLX_INSTALLER_ICON_READY__" in state:
                             xfce_ready = 1
                             break

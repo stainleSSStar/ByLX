@@ -14,8 +14,10 @@
   <property name="color-palette" type="string" value="#0B1026;#FB7185;#4ADE80;#FDE68A;#38BDF8;#F472B6;#22D3EE;#CBD5E1;#475569;#FDA4AF;#86EFAC;#FEF3C7;#7DD3FC;#F9A8D4;#A5F3FC;#F8FAFC"/>
   <!-- background-mode: 0 = solid, 1 = image, 2 = transparent -->
   <property name="background-mode" type="int" value="2"/>
-  <!-- background-darkness is the alpha of the background colour in transparent mode -->
-  <property name="background-darkness" type="double" value="0.75"/>
+  <!-- background-darkness is the alpha of the background colour in transparent mode
+       (xfce4-terminal 1.1.4, terminal-screen.c: screen->background_color.alpha = background-darkness).
+       0.60 = 60% opaque #0B1026 tint over the desktop. Needs xfwm4 compositing. -->
+  <property name="background-darkness" type="double" value="0.60"/>
   <property name="custom-command" type="string" value="/usr/bin/fish"/>
   <property name="run-custom-command" type="bool" value="true"/>
 </channel>

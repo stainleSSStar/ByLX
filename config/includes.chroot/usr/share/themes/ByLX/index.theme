@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=ByLX
+Comment=ByLX theme (derived from Greybird)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=ByLX
+MetacityTheme=ByLX
+IconTheme=Papirus-Dark
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close

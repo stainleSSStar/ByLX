@@ -63,7 +63,7 @@ Run the strict BIOS and UEFI smoke test against the actual release ISO:
 ./scripts/smoke-test.sh out/ByLX-13-amd64.iso
 ```
 
-The test verifies hybrid boot metadata, serial login, package/component state, the active XFCE X11 session, the ByLX wallpaper, the `Install ByLX` launcher, and non-blank desktop screenshots. It also checks the terminal tools (`fastfetch`, `mc`, `btop`, `brave-origin`), the Brave Origin APT source and keyring, the ByLX Plymouth theme inside the initramfs, and the transparent terminal settings of the live session. Evidence is written to `out/smoke/`.
+The test verifies hybrid boot metadata, serial login, package/component state, the active XFCE X11 session, the ByLX wallpaper, the `Install ByLX` launcher, and non-blank desktop screenshots. It also checks the terminal tools (`fastfetch`, `mc`, `btop`, `brave-origin`), the Brave Origin APT source and keyring, the ByLX Plymouth theme inside the initramfs, the transparent terminal settings of the live session, and that the session actually runs the ByLX GTK and xfwm4 themes (see [docs/THEME.md](THEME.md)). Evidence is written to `out/smoke/`.
 
 ## Cleaning up Colima
 

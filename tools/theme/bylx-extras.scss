@@ -1,0 +1,78 @@
+// ---------------------------------------------------------------------------
+// ByLX extras: translucency and accent details.
+//
+// Imported last by tools/theme/build-bylx-theme.sh so these rules win over the
+// upstream ones with equal specificity. Real alpha needs a compositing window
+// manager; ByLX enables xfwm4 compositing (xfwm4.xml: use_compositing=true).
+// ---------------------------------------------------------------------------
+
+// Panels (top bar and bottom dock): translucent navy with a cyan hairline.
+.xfce4-panel.background {
+    background-color: rgba(11, 16, 38, 0.75);
+    box-shadow: inset 0 1px rgba(34, 211, 238, 0.22);
+}
+
+// Active task in the tasklist gets a cyan underline.
+.xfce4-panel.background .tasklist button:checked {
+    box-shadow: inset 0 -2px #22D3EE;
+}
+
+// Workspace switcher (libwnck pager). Upstream only styles :selected and
+// :hover, so the normal state fell back to a default grey box. libwnck also
+// overlays 30% black on every workspace cell, hence the brighter base colour.
+wnck-pager {
+    background-color: #1E3A5F;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: 2px;
+    color: #E6F6FF;
+}
+
+wnck-pager:selected {
+    background-color: #22D3EE;
+    color: #06101F;
+}
+
+wnck-pager:hover {
+    background-color: #2B6F8A;
+}
+
+// Menus and context menus.
+menu,
+.menu,
+.context-menu {
+    background-color: rgba(16, 27, 61, 0.94);
+    background-image: none;
+    border: 1px solid rgba(34, 211, 238, 0.28);
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover {
+    background-image: none;
+    background-color: rgba(34, 211, 238, 0.20);
+    color: #E6F6FF;
+    box-shadow: none;
+}
+
+// Popovers.
+popover.background {
+    background-color: rgba(16, 27, 61, 0.94);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+}
+
+// Tooltips.
+tooltip.background {
+    background-color: rgba(11, 16, 38, 0.94);
+    border: 1px solid #22D3EE;
+}
+
+// Notification windows and the window switcher.
+#XfceNotifyWindow {
+    background-color: rgba(11, 16, 38, 0.92);
+    border-color: rgba(34, 211, 238, 0.35);
+}
+
+#xfwm-tabwin {
+    background-color: rgba(11, 16, 38, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+}

@@ -66,6 +66,27 @@ jobs:
           grep -q 'byLX-wallpaper.jpg' config/includes.chroot/usr/share/calamares/branding/bylx/branding.desc
           ! grep -rq 'byLX-wallpaper.png' config/includes.chroot README.md docs
 
+      - name: ByLX system theme
+        run: |
+          THEME=config/includes.chroot/usr/share/themes/ByLX
+          test -s "$THEME/index.theme"
+          test -s "$THEME/gtk-3.0/gtk.css"
+          test -s "$THEME/gtk-3.0/gtk-dark.css"
+          test -s "$THEME/gtk-2.0/gtkrc"
+          test -s "$THEME/xfwm4/themerc"
+          test "$(ls "$THEME"/xfwm4/*.xpm | wc -l)" -eq 56
+          grep -q '^Name=ByLX$' "$THEME/index.theme"
+          grep -Eq 'rgba\(11, ?16, ?38, ?0\.75\)' "$THEME/gtk-3.0/gtk.css"
+          grep -q '#22D3EE' "$THEME/gtk-3.0/gtk.css"
+          grep -q '#22D3EE' "$THEME/gtk-2.0/gtkrc"
+          grep -q 'value="ByLX"' config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
+          grep -q 'value="ByLX"' config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+          grep -q '^theme-name=ByLX$' config/includes.chroot/etc/lightdm/lightdm-gtk-greeter.conf
+          grep -q 'name="background-darkness" type="double" value="0.60"' \
+            config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml
+          bash -n tools/theme/build-bylx-theme.sh
+          shellcheck tools/theme/build-bylx-theme.sh
+
       - name: Build amd64 toolchain image
         run: docker build --platform linux/amd64 -f Dockerfile.amd64 -t bylx-builder:ci .
 

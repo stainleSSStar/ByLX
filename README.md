@@ -8,6 +8,7 @@ The desktop combines Debian's broad firmware and open-driver support with NVIDIA
 
 - Source repository: <https://github.com/stainleSSStar/ByLX>
 - [Build instructions](docs/BUILD.md)
+- [System theme](docs/THEME.md)
 - [Hardware testing checklist](docs/HARDWARE.md)
 - [Wallpaper replacement](docs/WALLPAPERS.md)
 - License: [MIT](LICENSE)
@@ -20,6 +21,7 @@ The desktop combines Debian's broad firmware and open-driver support with NVIDIA
 - Debian non-free firmware and kernel-compatible NVIDIA driver packages from Trixie Backports
 - Calamares installer
 - ByLX Plymouth boot animation with a real boot-progress bar
+- ByLX system theme (GTK 2, GTK 3 and window decorations) in cyan, magenta, and green on navy, with translucent panels, menus, and tooltips — see [docs/THEME.md](docs/THEME.md)
 - Semi-transparent XFCE terminal on Fish with the ByLX palette
 - fastfetch with the ByLX logo, Midnight Commander with the ByLX skin, and btop with the ByLX theme
 - Brave Origin from Brave's own APT repository; the standard Brave packages are pinned away
